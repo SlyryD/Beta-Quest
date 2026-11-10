@@ -94,7 +94,7 @@ void draw_count_info(z64_disp_buf_t* db) {
     int row_height = 16;
     int row_count = array_size(other_counts);
     int bg_width = 222;
-    int bg_height = padding * 2 + (row_count + 1) * row_height;
+    int bg_height = padding * 2 + row_count * row_height;
     int bg_left = 49;
     int bg_top = (Z64_SCREEN_HEIGHT - bg_height) / 2;
     int enemy_left = bg_left + padding;
@@ -105,13 +105,10 @@ void draw_count_info(z64_disp_buf_t* db) {
 
     pause_menu_begin(db, bg_left, bg_top, bg_width, bg_height, 0xD0);
 
-    text_print("Enemies", enemy_left, bg_top + padding);
-    text_print("Other", other_icon_left, bg_top + padding);
-
     for (int i = 0; i < array_size(enemy_counts); i++) {
         const global_count_entry_t* entry = &enemy_counts[i];
         char count[4];
-        int top = bg_top + padding + (i + 1) * row_height;
+        int top = bg_top + padding + i * row_height;
 
         text_print(entry->name, enemy_left, top);
         pause_menu_format_value(count, bingo_get_global_count(entry->count));
@@ -121,7 +118,7 @@ void draw_count_info(z64_disp_buf_t* db) {
     for (int i = 0; i < array_size(other_counts); i++) {
         const other_count_entry_t* entry = &other_counts[i];
         char count[4];
-        int top = bg_top + padding + (i + 1) * row_height;
+        int top = bg_top + padding + i * row_height;
 
         draw_count_icon(db, entry->icon, other_icon_left, top);
         text_print(entry->name, other_label_left, top);

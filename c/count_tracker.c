@@ -612,6 +612,14 @@ static bool enemy_encounters_complete(const uint8_t* ids, uint8_t count) {
     return true;
 }
 
+bool count_tracker_is_dodongo_lizalfos_fight_complete(uint8_t fight) {
+    static const uint8_t vanilla_dodongo_lizalfos[] = { 11, 12, 13, 14 };
+    static const uint8_t mq_dodongo_lizalfos[] = { 17, 18, 19, 20 };
+    const uint8_t* ids = z64_file.master_quest ? mq_dodongo_lizalfos : vanilla_dodongo_lizalfos;
+
+    return fight < 2 && enemy_encounters_complete(ids + fight * 2, 2);
+}
+
 static void complete_objective_from_switch(uint8_t switch_flag, uint8_t objective) {
     if (get_current_switch_flag(switch_flag)) {
         count_objective_complete(objective);
@@ -676,14 +684,12 @@ uint8_t count_tracker_get_spirit_rusty_switch_count() {
 }
 
 static void track_objective_progress() {
-    static const uint8_t vanilla_dodongo_lizalfos[] = { 11, 12, 13, 14 };
-    static const uint8_t mq_dodongo_lizalfos[] = { 17, 18, 19, 20 };
     static const uint8_t vanilla_fire_flare_dancers[] = { 39, 40 };
     static const uint8_t mq_fire_flare_dancers[] = { 81, 82 };
-    const uint8_t* dodongo_ids = z64_file.master_quest ? mq_dodongo_lizalfos : vanilla_dodongo_lizalfos;
     const uint8_t* flare_ids = z64_file.master_quest ? mq_fire_flare_dancers : vanilla_fire_flare_dancers;
 
-    if (enemy_encounters_complete(dodongo_ids, 4)) {
+    if (count_tracker_is_dodongo_lizalfos_fight_complete(0) &&
+        count_tracker_is_dodongo_lizalfos_fight_complete(1)) {
         count_objective_complete(OBJECTIVE_DODONGO_LIZALFOS);
     }
     if (enemy_encounters_complete(flare_ids, 2)) {

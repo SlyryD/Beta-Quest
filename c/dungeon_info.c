@@ -125,7 +125,8 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
     int icon_size = 16;
     int padding = 1;
     int bg_width = padding + (7 * font_sprite.tile_w) + padding +
-                   (8 * icon_size) + // skull/count, key+current/total, map, compass, bk/card, reward
+                   (4 * icon_size) + // token/carpenter icon+count, key/Heart Piece icon+count
+                   (4 * icon_size) + // map, compass, bk/card, reward
                    padding;
     int bg_height = padding + (dungeons_length * (icon_size + padding));
     int bg_left = (Z64_SCREEN_WIDTH - bg_width) / 2;
@@ -136,7 +137,9 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
     int indicator_left = left + (7 * font_sprite.tile_w) + padding;
     int token_left = indicator_left;
     int key_left = token_left + (2 * icon_size);
-    int map_left = key_left + (2 * icon_size);
+    int total_key_left = key_left + icon_size;
+    int map_left = total_key_left + icon_size;
+    int compass_left = map_left + icon_size;
     int boss_key_left = map_left + (2 * icon_size);
     int reward_left = boss_key_left + icon_size;
 
@@ -184,8 +187,6 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
         text_print(dungeons[i].name, left, top);
     }
 
-    left += (7 * font_sprite.tile_w) + padding;
-
     // Draw skull sprite
 
     sprite_load(db, &quest_items_sprite, 11, 1);
@@ -196,7 +197,7 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
             continue;
 
         int top = start_top + ((icon_size + padding) * i);
-        sprite_draw(db, &quest_items_sprite, 0, left, top, icon_size, icon_size);
+        sprite_draw(db, &quest_items_sprite, 0, token_left, top, icon_size, icon_size);
     }
 
     // Draw Gerudo Mask icon for Hideout
@@ -209,12 +210,14 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
             continue;
 
         int top = start_top + ((icon_size + padding) * i);
-        sprite_draw(db, &items_sprite, 0, left, top, icon_size, icon_size);
+        sprite_draw(db, &items_sprite, 0, token_left, top, icon_size, icon_size);
     }
 
-    left += icon_size;
+    // Draw skull and Hideout carpenter counts after their icons.
 
-    // Draw skull and Hideout carpenter counts
+    gDPPipeSync(db->p++);
+    gDPSetCombineMode(db->p++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+    gDPSetPrimColor(db->p++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
 
     for (int i = 0; i < dungeons_length; i++) {
         const dungeon_entry_t* d = &(dungeons[i]);
@@ -225,12 +228,10 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
             d->index == SCENE_THIEVES_HIDEOUT ? get_global_count(GCOUNT_CARPENTER) : get_dungeon_tokens(d->index);
 
         char count[2] = "0";
-        count[0] += (count_value % 10);
+        count[0] += count_value % 10;
         int top = start_top + ((icon_size + padding) * i) + 1;
-        text_print(count, left, top);
+        text_print(count, token_left + icon_size + (icon_size - font_sprite.tile_w) / 2, top);
     }
-
-    left += icon_size;
 
     // Draw key sprite
 
@@ -242,7 +243,7 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
             continue;
 
         int top = start_top + ((icon_size + padding) * i);
-        sprite_draw(db, &key_rupee_clock_sprite, 0, left, top, icon_size, icon_size);
+        sprite_draw(db, &key_rupee_clock_sprite, 0, key_left, top, icon_size, icon_size);
     }
 
     // Draw hp sprite
@@ -255,12 +256,10 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
             continue;
 
         int top = start_top + ((icon_size + padding) * i);
-        sprite_draw(db, &quest_items_sprite, 0, left, top, icon_size, icon_size);
+        sprite_draw(db, &quest_items_sprite, 0, key_left, top, icon_size, icon_size);
     }
 
-    left += icon_size;
-
-    // Draw current Small Key counts over the key icons.
+    // Draw current Small Key counts over their icons.
 
     gDPPipeSync(db->p++);
     gDPSetCombineMode(db->p++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
@@ -268,20 +267,36 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
 
     for (int i = 0; i < dungeons_length; i++) {
         const dungeon_entry_t* d = &(dungeons[i]);
-        if (!d->has_keys)
+        if (!d->has_keys) {
             continue;
+        }
 
-        uint8_t current_keys = z64_file.dungeon_keys[d->index];
-        if (current_keys == 0xFF) {
-            current_keys = 0;
+        uint8_t count_value = z64_file.dungeon_keys[d->index];
+        if (count_value == 0xFF) {
+            count_value = 0;
         }
 
         int top = start_top + ((icon_size + padding) * i);
-        sprite_load(db, &item_digit_sprite, current_keys % 10, 1);
-        sprite_draw(db, &item_digit_sprite, 0, left + 8, top + 8, 8, 8);
+        sprite_load(db, &item_digit_sprite, count_value % 10, 1);
+        sprite_draw(db, &item_digit_sprite, 0, key_left + 8, top + 8, 8, 8);
     }
 
-    left += icon_size;
+    // Draw Ice Cavern Heart Piece count in the total-count column.
+
+    for (int i = 0; i < dungeons_length; i++) {
+        const dungeon_entry_t* d = &(dungeons[i]);
+        if (d->index != SCENE_ICE_CAVERN) {
+            continue;
+        }
+
+        uint8_t hps = get_dungeon_hps(d->index);
+        if (hps != 0xFF) {
+            char count[2] = "0";
+            count[0] += hps % 10;
+            int top = start_top + ((icon_size + padding) * i) + 1;
+            text_print(count, total_key_left + (icon_size - font_sprite.tile_w) / 2, top);
+        }
+    }
 
     // Draw total Small Key counts.
 
@@ -298,28 +313,11 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
         char count[2] = "0";
         count[0] += (total_keys % 10);
         int top = start_top + ((icon_size + padding) * i) + 1;
-        text_print(count, left, top);
+        text_print(count, total_key_left + (icon_size - font_sprite.tile_w) / 2, top);
     }
-
-    // Draw hp counts
-
-    for (int i = 0; i < dungeons_length; i++) {
-        const dungeon_entry_t* d = &(dungeons[i]);
-        uint8_t hps = get_dungeon_hps(d->index);
-        if (hps == 0xFF)
-            continue;
-
-        char count[2] = "0";
-        count[0] += (hps % 10);
-        int top = start_top + ((icon_size + padding) * i) + 1;
-        text_print(count, left, top);
-    }
-    left += icon_size;
-    left += icon_size;
 
     // Draw boss keys
 
-    left = boss_key_left;
     sprite_load(db, &quest_items_sprite, 14, 1);
 
     for (int i = 0; i < dungeons_length; i++) {
@@ -329,7 +327,7 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
 
         if (d->has_boss_key && z64_file.dungeon_items[index].boss_key) {
             int top = start_top + ((icon_size + padding) * i);
-            sprite_draw(db, &quest_items_sprite, 0, left, top, icon_size, icon_size);
+            sprite_draw(db, &quest_items_sprite, 0, boss_key_left, top, icon_size, icon_size);
         }
     }
 
@@ -341,7 +339,7 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
         const dungeon_entry_t* d = &(dungeons[i]);
         if (d->has_card && z64_file.gerudos_card) {
             int top = start_top + ((icon_size + padding) * i);
-            sprite_draw(db, &quest_items_sprite, 0, left, top, icon_size, icon_size);
+            sprite_draw(db, &quest_items_sprite, 0, boss_key_left, top, icon_size, icon_size);
         }
     }
 
@@ -358,22 +356,17 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
             boss_key_left + 8, top + 8, 8, 8);
     }
 
-    left += icon_size;
-
     // Draw maps
 
-    left = map_left;
     sprite_load(db, &quest_items_sprite, 16, 1);
 
     for (int i = 0; i < dungeons_length; i++) {
         const dungeon_entry_t* d = &(dungeons[i]);
         if (d->has_map && z64_file.dungeon_items[d->index].map) {
             int top = start_top + ((icon_size + padding) * i);
-            sprite_draw(db, &quest_items_sprite, 0, left, top, icon_size, icon_size);
+            sprite_draw(db, &quest_items_sprite, 0, map_left, top, icon_size, icon_size);
         }
     }
-
-    left += icon_size;
 
     // Draw compasses
 
@@ -383,7 +376,7 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
         const dungeon_entry_t* d = &(dungeons[i]);
         if (d->has_map && z64_file.dungeon_items[d->index].compass) {
             int top = start_top + ((icon_size + padding) * i);
-            sprite_draw(db, &quest_items_sprite, 0, left, top, icon_size, icon_size);
+            sprite_draw(db, &quest_items_sprite, 0, compass_left, top, icon_size, icon_size);
         }
     }
 

@@ -261,64 +261,6 @@ uint8_t get_area_count(uint8_t area_index, uint8_t count_index) {
     }
 }
 
-static void draw_area_sprite(z64_disp_buf_t* db, sprite_t* sprite, int tile, int left, int top, bool complete,
-                             uint8_t red, uint8_t green, uint8_t blue) {
-    pause_menu_draw_sprite(db, sprite, tile, left, top, 14, 14, complete, red, green, blue);
-}
-
-static void draw_area_rupee(z64_disp_buf_t* db, int left, int top, bool complete, uint8_t red, uint8_t green,
-                            uint8_t blue) {
-    draw_area_sprite(db, &key_rupee_clock_sprite, 1, left, top, complete, red, green, blue);
-}
-
-static void draw_area_objectives(z64_disp_buf_t* db, int area_index, int left, int top) {
-    char count[4];
-
-    switch (area_index) {
-        case AREA_WASTELAND:
-            draw_area_rupee(db, left, top, count_scene_chest_opened(SCENE_HAUNTED_WASTELAND, 0x00),
-                            0xB0, 0x50, 0xE0);
-            break;
-        case AREA_FORTRESS:
-            draw_area_sprite(db, &map_chest_sprite, 0, left, top, count_scene_chest_opened(SCENE_GERUDOS_FORTRESS, 0),
-                             0xFF, 0xFF, 0xFF);
-            text_print("C+", left + 16, top);
-            draw_area_sprite(db, &quest_items_sprite, 13, left + 32, top,
-                             count_scene_collect_set(SCENE_GERUDOS_FORTRESS, 1), 0xFF, 0xFF, 0xFF);
-            break;
-        case AREA_GERUDO_VALLEY:
-            draw_area_sprite(db, &items_sprite, 0x10, left, top,
-                             count_scene_switch_set(SCENE_GERUDO_VALLEY, 0x03), 0xFF, 0xFF, 0xFF);
-            break;
-        case AREA_MARKET:
-            draw_area_sprite(db, &items_sprite, 0x09, left, top,
-                             count_objective_is_complete(OBJECTIVE_BOMBCHU_BOWLING), 0xFF, 0xFF, 0xFF);
-            break;
-        case AREA_DEATH_MOUNTAIN: {
-            draw_area_sprite(db, &items_sprite, 0x10, left, top,
-                             count_scene_switch_set(SCENE_DEATH_MOUNTAIN_TRAIL, 0x06), 0xFF, 0xFF, 0xFF);
-            text_print("G+", left + 15, top);
-            draw_area_sprite(db, &quest_items_sprite, 13, left + 31, top,
-                             count_scene_collect_set(SCENE_GORON_CITY, 0x1F), 0xFF, 0xFF, 0xFF);
-            text_print("D+", left + 46, top);
-            draw_area_sprite(db, &quest_items_sprite, 13, left + 62, top, true, 0xFF, 0xFF, 0xFF);
-            uint8_t dmc_hps = count_scene_collect_set(SCENE_DEATH_MOUNTAIN_CRATER, 0x08) +
-                              count_scene_collect_set(SCENE_DEATH_MOUNTAIN_CRATER, 0x02);
-            pause_menu_format_value(count, dmc_hps);
-            text_print(count, left + 77, top);
-            break;
-        }
-        case AREA_KOKIRI_FOREST:
-            draw_area_rupee(db, left, top, bingo_get_global_count(GCOUNT_MIDOS_GREEN_RUPEE), 0x00, 0xC8, 0x40);
-            draw_area_sprite(db, &items_sprite, 0x1A, left + 18, top,
-                             count_objective_is_complete(OBJECTIVE_COW_0), 0xFF, 0xFF, 0xFF);
-            break;
-        case AREA_ZORA:
-            draw_area_sprite(db, &items_sprite, 0x35, left, top, count_event_check_set(0xD0), 0xFF, 0xFF, 0xFF);
-            break;
-    }
-}
-
 void draw_area_info(z64_disp_buf_t* db) {
     if (!CFG_WORLD_MAP_INFO_ENABLE || pause_item_menu_active() != PAUSE_ITEM_MENU_AREAS) {
         return;
@@ -328,12 +270,20 @@ void draw_area_info(z64_disp_buf_t* db) {
 
     int icon_size = 16;
     int padding = 1;
-    int bg_width = 312;
+    int bg_width = padding + (14 * font_sprite.tile_w) + padding +
+                   (2 * icon_size) + padding +
+                   (5 * font_sprite.tile_w) + padding +
+                   (2 * icon_size) + padding;
     int bg_height = padding + (world_map_areas_length * (icon_size + padding));
-    int bg_left = 4;
+    int bg_left = (Z64_SCREEN_WIDTH - bg_width) / 2;
     int bg_top = (Z64_SCREEN_HEIGHT - bg_height) / 2;
 
-    int left = bg_left + padding;
+    int name_left = bg_left + padding;
+    int token_left = name_left + (14 * font_sprite.tile_w) + padding;
+    int token_count_left = token_left + icon_size;
+    int age_count_left = token_count_left + icon_size + padding;
+    int hp_left = age_count_left + (5 * font_sprite.tile_w) + padding;
+    int hp_count_left = hp_left + icon_size;
     int start_top = bg_top + padding;
 
     pause_menu_begin(db, bg_left, bg_top, bg_width, bg_height, 0xD0);
@@ -343,10 +293,8 @@ void draw_area_info(z64_disp_buf_t* db) {
     for (int i = 0; i < world_map_areas_length; i++) {
         const world_map_area_entry_t* w = &world_map_areas[i];
         int top = start_top + ((icon_size + padding) * i) + 1;
-        text_print(w->name, left, top);
+        text_print(w->name, name_left, top);
     }
-
-    left += (14 * font_sprite.tile_w) + padding;
 
     // Draw skull sprite
 
@@ -354,26 +302,33 @@ void draw_area_info(z64_disp_buf_t* db) {
 
     for (int i = 0; i < world_map_areas_length; i++) {
         int top = start_top + ((icon_size + padding) * i);
-        sprite_draw(db, &quest_items_sprite, 0, left, top, icon_size, icon_size);
+        sprite_draw(db, &quest_items_sprite, 0, token_left, top, icon_size, icon_size);
     }
 
-    left += icon_size + padding;
-
-    // Draw total, child, and adult token counts.
+    // Draw total token counts after the skull icons.
 
     for (int i = 0; i < world_map_areas_length; i++) {
         const world_map_area_entry_t* w = &world_map_areas[i];
         uint8_t child_tokens = get_tokens_with_mask(w->gs_flags_index, w->child_token_mask);
         uint8_t adult_tokens = get_tokens_with_mask(w->gs_flags_index, w->adult_token_mask);
-        char count[] = "0 (0/0)";
+        char count[2] = "0";
         count[0] += child_tokens + adult_tokens;
-        count[3] += child_tokens;
-        count[5] += adult_tokens;
         int top = start_top + ((icon_size + padding) * i) + 1;
-        text_print(count, left, top);
+        text_print(count, token_count_left + (icon_size - font_sprite.tile_w) / 2, top);
     }
 
-    left += (7 * font_sprite.tile_w) + padding;
+    // Draw child and adult token counts.
+
+    for (int i = 0; i < world_map_areas_length; i++) {
+        const world_map_area_entry_t* w = &world_map_areas[i];
+        uint8_t child_tokens = get_tokens_with_mask(w->gs_flags_index, w->child_token_mask);
+        uint8_t adult_tokens = get_tokens_with_mask(w->gs_flags_index, w->adult_token_mask);
+        char count[] = "(0/0)";
+        count[1] += child_tokens;
+        count[3] += adult_tokens;
+        int top = start_top + ((icon_size + padding) * i) + 1;
+        text_print(count, age_count_left, top);
+    }
 
     // Draw hp sprite
 
@@ -386,12 +341,10 @@ void draw_area_info(z64_disp_buf_t* db) {
         }
 
         int top = start_top + ((icon_size + padding) * i);
-        sprite_draw(db, &quest_items_sprite, 0, left, top, icon_size, icon_size);
+        sprite_draw(db, &quest_items_sprite, 0, hp_left, top, icon_size, icon_size);
     }
 
-    left += icon_size + padding;
-
-    // Draw hp counts
+    // Draw Heart Piece counts after their icons.
 
     for (int i = 0; i < world_map_areas_length; i++) {
         const world_map_area_entry_t* w = &world_map_areas[i];
@@ -400,18 +353,10 @@ void draw_area_info(z64_disp_buf_t* db) {
         }
 
         int8_t hps = bingo_get_area_count(i, ACOUNT_HEART_PIECE);
-
         char count[2] = "0";
-        count[0] += (hps % 10);
+        count[0] += hps;
         int top = start_top + ((icon_size + padding) * i) + 1;
-        text_print(count, left, top);
-    }
-
-    left += icon_size + padding;
-
-    for (int i = 0; i < world_map_areas_length; i++) {
-        int top = start_top + ((icon_size + padding) * i);
-        draw_area_objectives(db, i, left, top);
+        text_print(count, hp_count_left + (icon_size - font_sprite.tile_w) / 2, top);
     }
 
     pause_menu_end(db);

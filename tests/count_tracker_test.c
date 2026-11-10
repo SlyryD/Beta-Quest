@@ -443,10 +443,13 @@ static void test_variant_objective_encounter_sets() {
         for (uint8_t i = 0; i < 3; i++) {
             count_encounter_complete(ENEMY_ENCOUNTER_BASE + dodongo[i]);
         }
+        assert(count_tracker_is_dodongo_lizalfos_fight_complete(0));
+        assert(!count_tracker_is_dodongo_lizalfos_fight_complete(1));
         track_objective_progress();
         assert(!count_objective_is_complete(OBJECTIVE_DODONGO_LIZALFOS));
 
         count_encounter_complete(ENEMY_ENCOUNTER_BASE + dodongo[3]);
+        assert(count_tracker_is_dodongo_lizalfos_fight_complete(1));
         for (uint8_t i = 0; i < 2; i++) {
             count_encounter_complete(ENEMY_ENCOUNTER_BASE + flare[i]);
         }

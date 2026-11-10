@@ -160,24 +160,32 @@ V3.0 Changes:
 
 * Expanded the inventory pause overlays:
 
+  * Custom overlay panels omit menu titles and column headers, relying on fixed positions and row labels
+
   * All 255 goals from the pinned Beta Quest BingoSync generator are represented by stable IDs in `bingo.h`.
     `bingo.c` derives live current/target/completion state from inventory, scene flags, dungeon state, and the
     persistent encounter/objective tracker. Exact ammo, upgrade levels, current bottle/trade contents, Rupees,
     and unused keys remain reversible rather than being latched as completed. Bottle-content goals search the
     full inventory so glitched contents outside the four bottle slots still count.
 
-  * Hold A for Dungeons, which keeps names white, overlays current Small Key counts on their icons, marks opened
-    Boss Doors on Boss Keys, lights normal dungeon rewards after their blue warps, overlays defeated-boss
-    indicators on those rewards, and lights the Ganon-row Light Medallion directly from medallion ownership
+  * Hold A for Dungeons, a fixed-column matrix of token/carpenter totals, current and collected Small Keys,
+    Heart Pieces, Maps, Compasses, Boss Keys/Card, and rewards. Opened Boss Doors overlay Boss Keys, defeated
+    bosses overlay rewards, normal rewards light from blue-warp completion, and Ganon's Light Medallion lights
+    directly from ownership. Numeric count columns use the same width as icon columns and center their digits
 
-  * Hold A + D-Up for Dungeon Events, including dungeon-specific kills, boss doors, Spirit events,
-    Ganon trial beams and named trials, and Sky Temple completion
+  * Hold A + D-Up for Dungeon Events, organized into compact dungeon blocks for dungeon-specific kills,
+    Spirit events, Ganon trials, and Sky Temple completion. Each dungeon uses at
+    most two rows: named combat first, then its remaining objectives and counts. Dodongo's two Lizalfos
+    fights have separate skulls. The Ganon row uses each trial's medallion for its dispelled beam and
+    overlays a small door after reaching that trial's end.
+    Boss Door state stays on the corresponding Boss Key in Dungeons
 
   * Hold A + D-Left for Counts, which groups Stalfos, Gibdos, Iron Knuckles, Dead Hands, White Wolfos, and
     Skull Kids beside icon-labeled Bean, Ice Trap, Gold/Silver Rupee, Cow, and soft-soil Skulltula totals
 
-  * Hold A + D-Right for Areas, which exposes named rupee chests, the upper Fortress chest, named bean/Heart
-    Piece goals, Bombchu Bowling, Cow in House, and regional Skulltula totals followed by `(child/adult)` counts
+  * Hold A + D-Right for Areas, a count-only fixed matrix with regional token totals after skull icons,
+    large `(child/adult)` token counts, and Heart Piece totals after Heart Piece icons. Icon and numeric
+    count columns use matching widths, with digits centered in their columns
 
   * Hold A + D-Down for Gear, including equipment and upgrade progressions, current bottle and trade contents,
     weapon, Deku Stick, and Deku Nut capacities, live Stick/Nut/Bean ammo, wallet-colored Rupees, songs,
