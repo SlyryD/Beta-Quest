@@ -22,6 +22,8 @@ void pause_menu_begin(z64_disp_buf_t* db, int left, int top, int width, int heig
 void pause_menu_end(z64_disp_buf_t* db);
 void pause_menu_format_value(char text[4], uint16_t value);
 int pause_menu_text_width(const char* text);
+void pause_menu_draw_ammo_digits(z64_disp_buf_t* db, uint8_t value, int ones_left, int top,
+                                 uint8_t red, uint8_t green, uint8_t blue);
 void pause_menu_draw_sprite(z64_disp_buf_t* db, sprite_t* sprite, int tile, int left, int top, int width, int height,
                             bool active, uint8_t red, uint8_t green, uint8_t blue);
 

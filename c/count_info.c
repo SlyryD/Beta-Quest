@@ -9,16 +9,16 @@
 
 typedef struct {
     uint8_t count;
-    char name[12];
+    char name[13];
 } global_count_entry_t;
 
 static const global_count_entry_t enemy_counts[] = {
     { GCOUNT_STALFOS, "Stalfos" },
-    { GCOUNT_GIBDO, "Gibdos" },
-    { GCOUNT_IRON_KNUCKLE, "Iron Kns" },
-    { GCOUNT_DEAD_HANDS, "Dead Hands" },
-    { GCOUNT_WHITE_WOLFOS, "White Wfs" },
-    { GCOUNT_SKULL_KID, "Skull Kids" },
+    { GCOUNT_GIBDO, "Gibdo" },
+    { GCOUNT_IRON_KNUCKLE, "Iron Kn." },
+    { GCOUNT_DEAD_HANDS, "Dead Hand" },
+    { GCOUNT_WHITE_WOLFOS, "White Wf." },
+    { GCOUNT_SKULL_KID, "Skull Kid" },
 };
 
 typedef enum {
@@ -98,10 +98,10 @@ void draw_count_info(z64_disp_buf_t* db) {
     int bg_left = 49;
     int bg_top = (Z64_SCREEN_HEIGHT - bg_height) / 2;
     int enemy_left = bg_left + padding;
-    int enemy_value_left = enemy_left + 82;
+    int enemy_value_left = enemy_left + 84;
     int other_icon_left = bg_left + 113;
     int other_label_left = other_icon_left + 18;
-    int other_value_left = bg_left + bg_width - padding - 24;
+    int other_value_left = bg_left + bg_width - padding - 22;
 
     pause_menu_begin(db, bg_left, bg_top, bg_width, bg_height, 0xD0);
 

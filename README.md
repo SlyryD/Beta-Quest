@@ -171,12 +171,15 @@ V3.0 Changes:
   * Hold A for Dungeons, a fixed-column matrix of token/carpenter totals, current and collected Small Keys,
     Heart Pieces, Maps, Compasses, Boss Keys/Card, and rewards. Opened Boss Doors overlay Boss Keys, defeated
     bosses overlay rewards, normal rewards light from blue-warp completion, and Ganon's Light Medallion lights
-    directly from ownership. Numeric count columns use the same width as icon columns and center their digits
+    directly from ownership. Current Small Keys keep the ones digit fixed on the key and add a tens digit to
+    its left when needed. Numeric count columns use the same width as icon columns and center their digits
 
   * Hold A + D-Up for Dungeon Events, organized into compact dungeon blocks for dungeon-specific kills,
-    Spirit events, Ganon trials, and Sky Temple completion. Each dungeon uses at
-    most two rows: named combat first, then its remaining objectives and counts. Dodongo's two Lizalfos
-    fights have separate skulls. The Ganon row uses each trial's medallion for its dispelled beam and
+    Spirit events, Ganon trials, and Sky Temple completion. Each objective uses a labeled row, with a tighter
+    row pitch for Fire and Spirit's additional objectives. Jabu's three Tentacles and
+    Fire's two Flare Dancers each use independently lit skulls. Dodongo's two Lizalfos
+    fights have separate skulls. Gorons and Spirit's rusty switches use compact current/target progress.
+    The Ganon row uses each trial's medallion for its dispelled beam and
     overlays a small door after reaching that trial's end.
     Boss Door state stays on the corresponding Boss Key in Dungeons
 
@@ -187,17 +190,19 @@ V3.0 Changes:
     large `(child/adult)` token counts, and Heart Piece totals after Heart Piece icons. Icon and numeric
     count columns use matching widths, with digits centered in their columns
 
-  * Hold A + D-Down for Gear, including equipment and upgrade progressions, current bottle and trade contents,
-    weapon, Deku Stick, and Deku Nut capacities, live Stick/Nut/Bean ammo, wallet-colored Rupees, songs,
-    Strength, Scale, Magic/Double Magic, Double Defense, Stone of Agony, Skulltulas, and Hearts
+  * Hold A + D-Down for Gear, which uses compact icon grids for equipment, inventory, upgrades, capacities,
+    and songs. The inventory includes exact bottle and trade contents; Stick, Nut, Bomb, Bow, Slingshot,
+    Bombchu, and Bean icons overlay their current ammo in gray at zero, white below capacity, and green at
+    capacity. Hearts, wallet-colored Rupees, and Skulltulas are stacked below equipment
 
   * Strength goals use exact decoded upgrade values: Bracelet 1, Silver 2, Gold 3, Black 4, Green 5, and Blue 6.
     The glitched colors come from the renderer reading beyond its two-entry Silver/Gold color table; value 7 is
     Bronze but is not a current Bingo goal.
 
   * Bullet Bag, Bomb Bag, and Quiver capacity goals require the exact named upgrade level. Gear tracks each
-    capacity independently from its weapon and shows one capacity icon with OoT's green HUD digits; the smaller
-    icon is used until the largest capacity is reached.
+    capacity independently from its weapon and places Quiver, Bullet Bag, Bomb Bag, Stick, and Nut upgrades in
+    a five-item row beneath Strength, Scale, Magic, Double Defense, and Stone of Agony. Capacity icons use OoT's
+    green HUD digits; the smaller bag or quiver icon is used until the largest capacity is reached
 
   * Bottom of the Well, Ice Cavern, Gerudo Fortress, and Gerudo Training Ground retain their original
     no-completion-skull/no-reward-icon behavior

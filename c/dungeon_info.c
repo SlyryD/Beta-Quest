@@ -115,6 +115,14 @@ static uint8_t boss_door_scene(uint8_t dungeon_index) {
     return dungeon_index == SCENE_INSIDE_GANONS_CASTLE ? SCENE_GANONS_TOWER : dungeon_index;
 }
 
+static void draw_loaded_status_sprite(z64_disp_buf_t* db, sprite_t* sprite, int left, int top, int size,
+                                      bool active) {
+    gDPPipeSync(db->p++);
+    gDPSetCombineMode(db->p++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+    gDPSetPrimColor(db->p++, 0, 0, 0xFF, 0xFF, 0xFF, active ? 0xFF : 0x40);
+    sprite_draw(db, sprite, 0, left, top, size, size);
+}
+
 void draw_dungeon_info(z64_disp_buf_t* db) {
     if (!CFG_DUNGEON_INFO_ENABLE || pause_item_menu_active() != PAUSE_ITEM_MENU_DUNGEONS) {
         return;
@@ -149,12 +157,12 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
 
     int hint_width = 42;
     int hint_height = 18;
-    int left_hint_left = 4;
+    int left_hint_left = 8;
     int hint_top = (Z64_SCREEN_HEIGHT - hint_height) / 2;
     int up_hint_top = hint_top - 24;
-    int right_hint_left = Z64_SCREEN_WIDTH - hint_width - 4;
+    int right_hint_left = Z64_SCREEN_WIDTH - hint_width - 8;
     int gear_hint_width = 42;
-    int gear_hint_left = Z64_SCREEN_WIDTH - gear_hint_width - 4;
+    int gear_hint_left = Z64_SCREEN_WIDTH - gear_hint_width - 8;
     int gear_hint_top = hint_top + 24;
 
     gDPSetCombineMode(db->p++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
@@ -215,10 +223,6 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
 
     // Draw skull and Hideout carpenter counts after their icons.
 
-    gDPPipeSync(db->p++);
-    gDPSetCombineMode(db->p++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
-    gDPSetPrimColor(db->p++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
-
     for (int i = 0; i < dungeons_length; i++) {
         const dungeon_entry_t* d = &(dungeons[i]);
         if (!d->has_tokens && d->index != SCENE_THIEVES_HIDEOUT)
@@ -275,10 +279,9 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
         if (count_value == 0xFF) {
             count_value = 0;
         }
-
         int top = start_top + ((icon_size + padding) * i);
-        sprite_load(db, &item_digit_sprite, count_value % 10, 1);
-        sprite_draw(db, &item_digit_sprite, 0, key_left + 8, top + 8, 8, 8);
+        uint8_t color = count_value == 0 ? 0x77 : 0xFF;
+        pause_menu_draw_ammo_digits(db, count_value, key_left + 8, top + 8, color, color, color);
     }
 
     // Draw Ice Cavern Heart Piece count in the total-count column.
@@ -325,9 +328,10 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
         // Replace index 13 (Ganon's Castle) with 10 (Ganon's Tower)
         int index = d->index == 13 ? 10 : d->index;
 
-        if (d->has_boss_key && z64_file.dungeon_items[index].boss_key) {
+        if (d->has_boss_key) {
             int top = start_top + ((icon_size + padding) * i);
-            sprite_draw(db, &quest_items_sprite, 0, boss_key_left, top, icon_size, icon_size);
+            draw_loaded_status_sprite(db, &quest_items_sprite, boss_key_left, top, icon_size,
+                                      z64_file.dungeon_items[index].boss_key);
         }
     }
 
@@ -337,9 +341,10 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
 
     for (int i = 0; i < dungeons_length; i++) {
         const dungeon_entry_t* d = &(dungeons[i]);
-        if (d->has_card && z64_file.gerudos_card) {
+        if (d->has_card) {
             int top = start_top + ((icon_size + padding) * i);
-            sprite_draw(db, &quest_items_sprite, 0, boss_key_left, top, icon_size, icon_size);
+            draw_loaded_status_sprite(db, &quest_items_sprite, boss_key_left, top, icon_size,
+                                      z64_file.gerudos_card);
         }
     }
 
@@ -362,9 +367,10 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
 
     for (int i = 0; i < dungeons_length; i++) {
         const dungeon_entry_t* d = &(dungeons[i]);
-        if (d->has_map && z64_file.dungeon_items[d->index].map) {
+        if (d->has_map) {
             int top = start_top + ((icon_size + padding) * i);
-            sprite_draw(db, &quest_items_sprite, 0, map_left, top, icon_size, icon_size);
+            draw_loaded_status_sprite(db, &quest_items_sprite, map_left, top, icon_size,
+                                      z64_file.dungeon_items[d->index].map);
         }
     }
 
@@ -374,9 +380,10 @@ void draw_dungeon_info(z64_disp_buf_t* db) {
 
     for (int i = 0; i < dungeons_length; i++) {
         const dungeon_entry_t* d = &(dungeons[i]);
-        if (d->has_map && z64_file.dungeon_items[d->index].compass) {
+        if (d->has_map) {
             int top = start_top + ((icon_size + padding) * i);
-            sprite_draw(db, &quest_items_sprite, 0, compass_left, top, icon_size, icon_size);
+            draw_loaded_status_sprite(db, &quest_items_sprite, compass_left, top, icon_size,
+                                      z64_file.dungeon_items[d->index].compass);
         }
     }
 

@@ -80,6 +80,21 @@ int pause_menu_text_width(const char* text) {
     return length * font_sprite.tile_w;
 }
 
+void pause_menu_draw_ammo_digits(z64_disp_buf_t* db, uint8_t value, int ones_left, int top,
+                                 uint8_t red, uint8_t green, uint8_t blue) {
+    gDPPipeSync(db->p++);
+    gDPSetCombineMode(db->p++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+    gDPSetPrimColor(db->p++, 0, 0, red, green, blue, 0xFF);
+
+    if (value >= 10) {
+        sprite_load(db, &item_digit_sprite, (value / 10) % 10, 1);
+        sprite_draw(db, &item_digit_sprite, 0, ones_left - 6, top, 8, 8);
+    }
+
+    sprite_load(db, &item_digit_sprite, value % 10, 1);
+    sprite_draw(db, &item_digit_sprite, 0, ones_left, top, 8, 8);
+}
+
 void pause_menu_draw_sprite(z64_disp_buf_t* db, sprite_t* sprite, int tile, int left, int top, int width, int height,
                             bool active, uint8_t red, uint8_t green, uint8_t blue) {
     gDPPipeSync(db->p++);
