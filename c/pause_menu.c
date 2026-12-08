@@ -4,9 +4,21 @@
 
 #define PAUSE_ITEM 0
 
+const uint8_t pause_menu_reward_colors[PAUSE_REWARD_COUNT][3] = {
+    [PAUSE_REWARD_LIGHT] = { 0xFF, 0xF4, 0x9B },
+    [PAUSE_REWARD_FOREST] = { 0x4F, 0xE5, 0x7A },
+    [PAUSE_REWARD_FIRE] = { 0xFF, 0x64, 0x4D },
+    [PAUSE_REWARD_WATER] = { 0x55, 0xBA, 0xFF },
+    [PAUSE_REWARD_SHADOW] = { 0xC7, 0x7C, 0xFF },
+    [PAUSE_REWARD_SPIRIT] = { 0xFF, 0xA9, 0x4F },
+};
+
 pause_item_menu_t pause_item_menu_active(void) {
+    static pause_item_menu_t last_menu = PAUSE_ITEM_MENU_DUNGEONS;
+
     if (z64_game.pause_ctxt.state != 6 || z64_game.pause_ctxt.screen_idx != PAUSE_ITEM ||
         z64_game.pause_ctxt.changing || !z64_ctxt.input[0].raw.pad.a) {
+        last_menu = PAUSE_ITEM_MENU_DUNGEONS;
         return PAUSE_ITEM_MENU_NONE;
     }
 
@@ -16,22 +28,21 @@ pause_item_menu_t pause_item_menu_active(void) {
     bool down = z64_ctxt.input[0].raw.pad.dd;
     uint8_t direction_count = left + right + up + down;
 
-    if (direction_count == 0) {
-        return PAUSE_ITEM_MENU_DUNGEONS;
+    if (direction_count == 1) {
+        if (left) {
+            last_menu = PAUSE_ITEM_MENU_COUNTS;
+        } else if (right) {
+            last_menu = PAUSE_ITEM_MENU_AREAS;
+        } else if (up) {
+            last_menu = PAUSE_ITEM_MENU_EVENTS;
+        } else {
+            last_menu = PAUSE_ITEM_MENU_GEAR;
+        }
+    } else if (direction_count == 0) {
+        last_menu = PAUSE_ITEM_MENU_DUNGEONS;
     }
-    if (direction_count != 1) {
-        return PAUSE_ITEM_MENU_NONE;
-    }
-    if (left) {
-        return PAUSE_ITEM_MENU_COUNTS;
-    }
-    if (right) {
-        return PAUSE_ITEM_MENU_AREAS;
-    }
-    if (up) {
-        return PAUSE_ITEM_MENU_EVENTS;
-    }
-    return PAUSE_ITEM_MENU_GEAR;
+
+    return last_menu;
 }
 
 void pause_menu_begin(z64_disp_buf_t* db, int left, int top, int width, int height, uint8_t alpha) {
@@ -72,6 +83,29 @@ void pause_menu_format_value(char text[4], uint16_t value) {
     }
 }
 
+void pause_menu_format_fraction(char text[10], uint16_t current, uint16_t target, bool parenthesized) {
+    char current_text[4];
+    char target_text[4];
+    int position = 0;
+
+    pause_menu_format_value(current_text, current);
+    pause_menu_format_value(target_text, target);
+    if (parenthesized) {
+        text[position++] = '(';
+    }
+    for (int i = 0; current_text[i] != '\0'; i++) {
+        text[position++] = current_text[i];
+    }
+    text[position++] = '/';
+    for (int i = 0; target_text[i] != '\0'; i++) {
+        text[position++] = target_text[i];
+    }
+    if (parenthesized) {
+        text[position++] = ')';
+    }
+    text[position] = '\0';
+}
+
 int pause_menu_text_width(const char* text) {
     int length = 0;
     while (text[length] != '\0') {
@@ -80,11 +114,18 @@ int pause_menu_text_width(const char* text) {
     return length * font_sprite.tile_w;
 }
 
+void pause_menu_draw_centered_value(uint16_t value, int column_left, int column_width, int top) {
+    char text[4];
+
+    pause_menu_format_value(text, value);
+    text_print(text, column_left + (column_width - pause_menu_text_width(text)) / 2, top);
+}
+
 void pause_menu_draw_ammo_digits(z64_disp_buf_t* db, uint8_t value, int ones_left, int top,
                                  uint8_t red, uint8_t green, uint8_t blue) {
     gDPPipeSync(db->p++);
     gDPSetCombineMode(db->p++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
-    gDPSetPrimColor(db->p++, 0, 0, red, green, blue, 0xFF);
+    gDPSetPrimColor(db->p++, 0, 0, red, green, blue, PAUSE_MENU_ACTIVE_ALPHA);
 
     if (value >= 10) {
         sprite_load(db, &item_digit_sprite, (value / 10) % 10, 1);
@@ -95,11 +136,22 @@ void pause_menu_draw_ammo_digits(z64_disp_buf_t* db, uint8_t value, int ones_lef
     sprite_draw(db, &item_digit_sprite, 0, ones_left, top, 8, 8);
 }
 
-void pause_menu_draw_sprite(z64_disp_buf_t* db, sprite_t* sprite, int tile, int left, int top, int width, int height,
-                            bool active, uint8_t red, uint8_t green, uint8_t blue) {
+static void set_sprite_color(z64_disp_buf_t* db, bool active, uint8_t red, uint8_t green, uint8_t blue) {
     gDPPipeSync(db->p++);
     gDPSetCombineMode(db->p++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
-    gDPSetPrimColor(db->p++, 0, 0, red, green, blue, active ? 0xFF : 0x40);
+    gDPSetPrimColor(db->p++, 0, 0, red, green, blue,
+                    active ? PAUSE_MENU_ACTIVE_ALPHA : PAUSE_MENU_DIM_ALPHA);
+}
+
+void pause_menu_draw_sprite(z64_disp_buf_t* db, sprite_t* sprite, int tile, int left, int top, int width, int height,
+                            bool active, uint8_t red, uint8_t green, uint8_t blue) {
+    set_sprite_color(db, active, red, green, blue);
     sprite_load(db, sprite, tile, 1);
+    sprite_draw(db, sprite, 0, left, top, width, height);
+}
+
+void pause_menu_draw_loaded_sprite(z64_disp_buf_t* db, sprite_t* sprite, int left, int top, int width, int height,
+                                   bool active, uint8_t red, uint8_t green, uint8_t blue) {
+    set_sprite_color(db, active, red, green, blue);
     sprite_draw(db, sprite, 0, left, top, width, height);
 }

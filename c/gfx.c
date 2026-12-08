@@ -140,11 +140,6 @@ void gfx_init() {
     };
     file_init(&title_static);
 
-    file_t icon_item_24_static = {
-        NULL, z64_icon_item_24_static_vaddr, z64_icon_item_24_static_vsize
-    };
-    file_init(&icon_item_24_static);
-
     file_t icon_item_static = {
         NULL, z64_icon_item_static_vaddr, z64_icon_item_static_vsize
     };
@@ -163,7 +158,6 @@ void gfx_init() {
     stones_sprite.buf = title_static.buf + 0x2A300;
     medals_sprite.buf = title_static.buf + 0x2980;
     items_sprite.buf = icon_item_static.buf;
-    quest_items_sprite.buf = icon_item_24_static.buf;
     dpad_sprite.buf = DPAD_TEXTURE;
     song_note_sprite.buf = icon_item_static.buf + 0x00088040;
     key_rupee_clock_sprite.buf = parameter_static.buf + 0x00001E00;

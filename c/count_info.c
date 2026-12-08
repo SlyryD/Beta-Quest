@@ -45,8 +45,6 @@ static const other_count_entry_t other_counts[] = {
     { GCOUNT_SOIL_SKULLTULA, COUNT_ICON_SKULLTULA, "Soil" },
 };
 
-extern uint32_t CFG_DUNGEON_INFO_ENABLE;
-
 static void draw_rupee_icon(z64_disp_buf_t* db, int left, int top, uint8_t red, uint8_t green, uint8_t blue) {
     gDPPipeSync(db->p++);
     gDPSetPrimColor(db->p++, 0, 0, red, green, blue, 0xFF);
@@ -59,12 +57,12 @@ static void draw_count_icon(z64_disp_buf_t* db, count_icon_t icon, int left, int
 
     switch (icon) {
         case COUNT_ICON_BEAN:
-            sprite_load(db, &items_sprite, 0x10, 1);
-            sprite_draw(db, &items_sprite, 0, left, top, 14, 14);
+            sprite_load(db, &items_sprite, Z64_ITEM_BEANS, 1);
+            sprite_draw(db, &items_sprite, 0, left, top, PAUSE_MENU_ICON_SIZE, PAUSE_MENU_ICON_SIZE);
             break;
         case COUNT_ICON_ICE:
-            sprite_load(db, &items_sprite, 0x0C, 1);
-            sprite_draw(db, &items_sprite, 0, left, top, 14, 14);
+            sprite_load(db, &items_sprite, Z64_ITEM_ICE_ARROW, 1);
+            sprite_draw(db, &items_sprite, 0, left, top, PAUSE_MENU_ICON_SIZE, PAUSE_MENU_ICON_SIZE);
             break;
         case COUNT_ICON_GOLD_RUPEE:
             sprite_load(db, &key_rupee_clock_sprite, 1, 1);
@@ -75,24 +73,22 @@ static void draw_count_icon(z64_disp_buf_t* db, count_icon_t icon, int left, int
             draw_rupee_icon(db, left + 1, top + 1, 0xC0, 0xD8, 0xE0);
             break;
         case COUNT_ICON_MILK:
-            sprite_load(db, &items_sprite, 0x1A, 1);
-            sprite_draw(db, &items_sprite, 0, left, top, 14, 14);
+            sprite_load(db, &items_sprite, Z64_ITEM_MILK, 1);
+            sprite_draw(db, &items_sprite, 0, left, top, PAUSE_MENU_ICON_SIZE, PAUSE_MENU_ICON_SIZE);
             break;
         case COUNT_ICON_SKULLTULA:
             sprite_load(db, &quest_items_sprite, 11, 1);
-            sprite_draw(db, &quest_items_sprite, 0, left, top, 14, 14);
+            sprite_draw(db, &quest_items_sprite, 0, left, top, PAUSE_MENU_ICON_SIZE, PAUSE_MENU_ICON_SIZE);
             break;
     }
 }
 
 void draw_count_info(z64_disp_buf_t* db) {
-    if (!CFG_DUNGEON_INFO_ENABLE || pause_item_menu_active() != PAUSE_ITEM_MENU_COUNTS) {
-        return;
-    }
-
     int padding = 5;
     int row_height = 16;
-    int row_count = array_size(other_counts);
+    int enemy_count = array_size(enemy_counts);
+    int other_count = array_size(other_counts);
+    int row_count = enemy_count > other_count ? enemy_count : other_count;
     int bg_width = 222;
     int bg_height = padding * 2 + row_count * row_height;
     int bg_left = 49;
@@ -103,27 +99,28 @@ void draw_count_info(z64_disp_buf_t* db) {
     int other_label_left = other_icon_left + 18;
     int other_value_left = bg_left + bg_width - padding - 22;
 
-    pause_menu_begin(db, bg_left, bg_top, bg_width, bg_height, 0xD0);
+    pause_menu_begin(db, bg_left, bg_top, bg_width, bg_height, PAUSE_MENU_BACKDROP_ALPHA);
 
-    for (int i = 0; i < array_size(enemy_counts); i++) {
-        const global_count_entry_t* entry = &enemy_counts[i];
-        char count[4];
+    for (int i = 0; i < row_count; i++) {
         int top = bg_top + padding + i * row_height;
 
-        text_print(entry->name, enemy_left, top);
-        pause_menu_format_value(count, bingo_get_global_count(entry->count));
-        text_print(count, enemy_value_left, top);
-    }
+        if (i < enemy_count) {
+            const global_count_entry_t* entry = &enemy_counts[i];
+            char count[4];
 
-    for (int i = 0; i < array_size(other_counts); i++) {
-        const other_count_entry_t* entry = &other_counts[i];
-        char count[4];
-        int top = bg_top + padding + i * row_height;
+            text_print(entry->name, enemy_left, top);
+            pause_menu_format_value(count, bingo_get_global_count(entry->count));
+            text_print(count, enemy_value_left, top);
+        }
+        if (i < other_count) {
+            const other_count_entry_t* entry = &other_counts[i];
+            char count[4];
 
-        draw_count_icon(db, entry->icon, other_icon_left, top);
-        text_print(entry->name, other_label_left, top);
-        pause_menu_format_value(count, bingo_get_global_count(entry->count));
-        text_print(count, other_value_left, top);
+            draw_count_icon(db, entry->icon, other_icon_left, top);
+            text_print(entry->name, other_label_left, top);
+            pause_menu_format_value(count, bingo_get_global_count(entry->count));
+            text_print(count, other_value_left, top);
+        }
     }
 
     pause_menu_end(db);

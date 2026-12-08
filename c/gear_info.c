@@ -7,23 +7,44 @@
 #include "text.h"
 #include "z64.h"
 
-extern uint32_t CFG_DUNGEON_INFO_ENABLE;
-
 enum {
+    GEAR_PANEL_LEFT = 76,
     GEAR_PANEL_TOP = 38,
+    GEAR_PANEL_WIDTH = 183,
+    GEAR_PANEL_HEIGHT = 163,
     GEAR_CONTENT_TOP = GEAR_PANEL_TOP + 13,
-    GEAR_ICON_SIZE = 14,
+    GEAR_EQUIPMENT_LEFT = 84,
+    GEAR_INVENTORY_LEFT = 152,
+    GEAR_UPGRADE_LEFT = 161,
+    GEAR_COUNTER_LEFT = 92,
+    GEAR_UPGRADE_TOP = GEAR_PANEL_TOP + 85,
+    GEAR_CAPACITY_TOP = GEAR_PANEL_TOP + 102,
+    GEAR_SONG_TOP = GEAR_PANEL_TOP + 120,
+    GEAR_HEART_TOP = GEAR_PANEL_TOP + 93,
+    GEAR_RUPEE_TOP = GEAR_PANEL_TOP + 110,
+    GEAR_TOKEN_TOP = GEAR_PANEL_TOP + 128,
     GEAR_GRID_PITCH = 17,
 };
 
-static void draw_item(z64_disp_buf_t* db, int tile, int left, int top, bool owned) {
-    pause_menu_draw_sprite(db, &items_sprite, tile, left, top, GEAR_ICON_SIZE, GEAR_ICON_SIZE,
+enum {
+    QUEST_TILE_STONE_OF_AGONY = 9,
+    QUEST_TILE_GOLD_SKULLTULA = 11,
+    QUEST_TILE_DOUBLE_DEFENSE = 12,
+    QUEST_TILE_MAGIC = 18,
+    QUEST_TILE_DOUBLE_MAGIC = 19,
+};
+
+static void draw_icon(z64_disp_buf_t* db, sprite_t* sprite, int tile, int left, int top, bool owned) {
+    pause_menu_draw_sprite(db, sprite, tile, left, top, PAUSE_MENU_ICON_SIZE, PAUSE_MENU_ICON_SIZE,
                            owned, 0xFF, 0xFF, 0xFF);
 }
 
+static void draw_item(z64_disp_buf_t* db, int tile, int left, int top, bool owned) {
+    draw_icon(db, &items_sprite, tile, left, top, owned);
+}
+
 static void draw_quest(z64_disp_buf_t* db, int tile, int left, int top, bool owned) {
-    pause_menu_draw_sprite(db, &quest_items_sprite, tile, left, top, GEAR_ICON_SIZE, GEAR_ICON_SIZE,
-                           owned, 0xFF, 0xFF, 0xFF);
+    draw_icon(db, &quest_items_sprite, tile, left, top, owned);
 }
 
 static void draw_current_ammo(z64_disp_buf_t* db, uint8_t value, uint8_t capacity, int icon_left, int icon_top) {
@@ -32,7 +53,7 @@ static void draw_current_ammo(z64_disp_buf_t* db, uint8_t value, uint8_t capacit
     uint8_t blue = 0xFF;
 
     if (value == 0) {
-        red = green = blue = 0x77;
+        red = green = blue = PAUSE_MENU_ZERO_COLOR;
     } else if (capacity > 0 && value == capacity) {
         red = 120;
         green = 255;
@@ -81,8 +102,8 @@ static void draw_equipment(z64_disp_buf_t* db) {
     for (uint8_t row = 0; row < 4; row++) {
         for (uint8_t column = 0; column < 3; column++) {
             uint8_t tile = tiles[row][column];
-            draw_item(db, tile, 84 + column * GEAR_GRID_PITCH, GEAR_CONTENT_TOP + row * GEAR_GRID_PITCH,
-                      bingo_item_owned(tile));
+            draw_item(db, tile, GEAR_EQUIPMENT_LEFT + column * GEAR_GRID_PITCH,
+                      GEAR_CONTENT_TOP + row * GEAR_GRID_PITCH, bingo_item_owned(tile));
         }
     }
 }
@@ -108,17 +129,21 @@ static void draw_inventory(z64_disp_buf_t* db) {
     for (uint8_t row = 0; row < 3; row++) {
         for (uint8_t column = 0; column < 6; column++) {
             draw_inventory_slot(db, slots[row][column], fallbacks[row][column],
-                                152 + column * GEAR_GRID_PITCH, GEAR_CONTENT_TOP + row * GEAR_GRID_PITCH);
+                                GEAR_INVENTORY_LEFT + column * GEAR_GRID_PITCH,
+                                GEAR_CONTENT_TOP + row * GEAR_GRID_PITCH);
         }
     }
 
     for (uint8_t i = 0; i < 4; i++) {
         draw_inventory_slot(db, Z64_SLOT_BOTTLE_1 + i, Z64_ITEM_BOTTLE,
-                            152 + i * GEAR_GRID_PITCH, GEAR_CONTENT_TOP + 3 * GEAR_GRID_PITCH);
+                            GEAR_INVENTORY_LEFT + i * GEAR_GRID_PITCH,
+                            GEAR_CONTENT_TOP + 3 * GEAR_GRID_PITCH);
     }
-    draw_inventory_slot(db, Z64_SLOT_CHILD_TRADE, Z64_ITEM_KEATON_MASK, 220,
+    draw_inventory_slot(db, Z64_SLOT_CHILD_TRADE, Z64_ITEM_KEATON_MASK,
+                        GEAR_INVENTORY_LEFT + 4 * GEAR_GRID_PITCH,
                         GEAR_CONTENT_TOP + 3 * GEAR_GRID_PITCH);
-    draw_inventory_slot(db, Z64_SLOT_ADULT_TRADE, Z64_ITEM_COJIRO, 237,
+    draw_inventory_slot(db, Z64_SLOT_ADULT_TRADE, Z64_ITEM_COJIRO,
+                        GEAR_INVENTORY_LEFT + 5 * GEAR_GRID_PITCH,
                         GEAR_CONTENT_TOP + 3 * GEAR_GRID_PITCH);
 
     uint8_t stick_capacity = capacity_for_level(bingo_get_capacity_level(Z64_ITEM_STICK), 10, 20, 30);
@@ -127,15 +152,20 @@ static void draw_inventory(z64_disp_buf_t* db) {
     uint8_t bow_capacity = capacity_for_level(bingo_get_capacity_level(Z64_ITEM_BOW), 30, 40, 50);
     uint8_t sling_capacity = capacity_for_level(bingo_get_capacity_level(Z64_ITEM_SLINGSHOT), 30, 40, 50);
 
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_STICK), stick_capacity, 152, GEAR_CONTENT_TOP);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_NUT), nut_capacity, 169, GEAR_CONTENT_TOP);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BOMB), bomb_capacity, 186, GEAR_CONTENT_TOP);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BOW), bow_capacity, 203, GEAR_CONTENT_TOP);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_SLINGSHOT), sling_capacity, 152,
+    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_STICK), stick_capacity, GEAR_INVENTORY_LEFT, GEAR_CONTENT_TOP);
+    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_NUT), nut_capacity,
+                      GEAR_INVENTORY_LEFT + GEAR_GRID_PITCH, GEAR_CONTENT_TOP);
+    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BOMB), bomb_capacity,
+                      GEAR_INVENTORY_LEFT + 2 * GEAR_GRID_PITCH, GEAR_CONTENT_TOP);
+    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BOW), bow_capacity,
+                      GEAR_INVENTORY_LEFT + 3 * GEAR_GRID_PITCH, GEAR_CONTENT_TOP);
+    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_SLINGSHOT), sling_capacity, GEAR_INVENTORY_LEFT,
                       GEAR_CONTENT_TOP + GEAR_GRID_PITCH);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BOMBCHU), 50, 186,
+    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BOMBCHU), 50,
+                      GEAR_INVENTORY_LEFT + 2 * GEAR_GRID_PITCH,
                       GEAR_CONTENT_TOP + GEAR_GRID_PITCH);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BEANS), 10, 186,
+    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BEANS), 10,
+                      GEAR_INVENTORY_LEFT + 2 * GEAR_GRID_PITCH,
                       GEAR_CONTENT_TOP + 2 * GEAR_GRID_PITCH);
 }
 
@@ -146,29 +176,35 @@ static void draw_upgrade(z64_disp_buf_t* db, int first_tile, uint8_t level, int 
 static void draw_upgrades(z64_disp_buf_t* db) {
     uint8_t magic_level = bingo_get_magic_level();
 
-    draw_upgrade(db, Z64_ITEM_GORONS_BRACELET, bingo_get_strength_level(), 161, GEAR_PANEL_TOP + 85);
-    draw_upgrade(db, Z64_ITEM_SILVER_SCALE, bingo_get_scale_level(), 178, GEAR_PANEL_TOP + 85);
-    draw_quest(db, magic_level >= 2 ? 19 : 18, 195, GEAR_PANEL_TOP + 85, magic_level > 0);
-    draw_quest(db, 12, 212, GEAR_PANEL_TOP + 85, bingo_goal_is_complete(BINGO_GOAL_DOUBLE_DEFENSE));
-    draw_quest(db, 9, 229, GEAR_PANEL_TOP + 85, bingo_goal_is_complete(BINGO_GOAL_STONE_OF_AGONY));
+    draw_upgrade(db, Z64_ITEM_GORONS_BRACELET, bingo_get_strength_level(),
+                 GEAR_UPGRADE_LEFT, GEAR_UPGRADE_TOP);
+    draw_upgrade(db, Z64_ITEM_SILVER_SCALE, bingo_get_scale_level(),
+                 GEAR_UPGRADE_LEFT + GEAR_GRID_PITCH, GEAR_UPGRADE_TOP);
+    draw_quest(db, magic_level >= 2 ? QUEST_TILE_DOUBLE_MAGIC : QUEST_TILE_MAGIC,
+               GEAR_UPGRADE_LEFT + 2 * GEAR_GRID_PITCH, GEAR_UPGRADE_TOP, magic_level > 0);
+    draw_quest(db, QUEST_TILE_DOUBLE_DEFENSE, GEAR_UPGRADE_LEFT + 3 * GEAR_GRID_PITCH, GEAR_UPGRADE_TOP,
+               bingo_goal_is_complete(BINGO_GOAL_DOUBLE_DEFENSE));
+    draw_quest(db, QUEST_TILE_STONE_OF_AGONY, GEAR_UPGRADE_LEFT + 4 * GEAR_GRID_PITCH, GEAR_UPGRADE_TOP,
+               bingo_goal_is_complete(BINGO_GOAL_STONE_OF_AGONY));
 
     draw_capacity(db, bingo_get_capacity_level(Z64_ITEM_BOW), Z64_ITEM_QUIVER_30, Z64_ITEM_QUIVER_50,
-                  30, 40, 50, 161, GEAR_PANEL_TOP + 102);
+                  30, 40, 50, GEAR_UPGRADE_LEFT, GEAR_CAPACITY_TOP);
     draw_capacity(db, bingo_get_capacity_level(Z64_ITEM_SLINGSHOT), Z64_ITEM_BULLET_BAG_30,
-                  Z64_ITEM_BULLET_BAG_50, 30, 40, 50, 178, GEAR_PANEL_TOP + 102);
+                  Z64_ITEM_BULLET_BAG_50, 30, 40, 50,
+                  GEAR_UPGRADE_LEFT + GEAR_GRID_PITCH, GEAR_CAPACITY_TOP);
     draw_capacity(db, bingo_get_capacity_level(Z64_ITEM_BOMB), Z64_ITEM_BOMB_BAG_20, Z64_ITEM_BOMB_BAG_40,
-                  20, 30, 40, 195, GEAR_PANEL_TOP + 102);
+                  20, 30, 40, GEAR_UPGRADE_LEFT + 2 * GEAR_GRID_PITCH, GEAR_CAPACITY_TOP);
     draw_capacity(db, bingo_get_capacity_level(Z64_ITEM_STICK), Z64_ITEM_STICK, Z64_ITEM_STICK,
-                  10, 20, 30, 212, GEAR_PANEL_TOP + 102);
+                  10, 20, 30, GEAR_UPGRADE_LEFT + 3 * GEAR_GRID_PITCH, GEAR_CAPACITY_TOP);
     draw_capacity(db, bingo_get_capacity_level(Z64_ITEM_NUT), Z64_ITEM_NUT, Z64_ITEM_NUT,
-                  20, 30, 40, 229, GEAR_PANEL_TOP + 102);
+                  20, 30, 40, GEAR_UPGRADE_LEFT + 4 * GEAR_GRID_PITCH, GEAR_CAPACITY_TOP);
 }
 
 static void draw_count(z64_disp_buf_t* db, sprite_t* sprite, int tile, int left, int top, uint16_t value,
                        uint8_t red, uint8_t green, uint8_t blue) {
     char text[4];
 
-    pause_menu_draw_sprite(db, sprite, tile, left, top, GEAR_ICON_SIZE, GEAR_ICON_SIZE,
+    pause_menu_draw_sprite(db, sprite, tile, left, top, PAUSE_MENU_ICON_SIZE, PAUSE_MENU_ICON_SIZE,
                            true, red, green, blue);
     pause_menu_format_value(text, value);
     text_print(text, left + 16, top);
@@ -182,10 +218,10 @@ static void draw_hud_count(z64_disp_buf_t* db, sprite_t* sprite, int tile, int l
     gDPPipeSync(db->p++);
     gDPSetCombineLERP(db->p++, PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, TEXEL0, 0, PRIMITIVE, 0,
                       PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, TEXEL0, 0, PRIMITIVE, 0);
-    gDPSetPrimColor(db->p++, 0, 0, prim_red, prim_green, prim_blue, 0xFF);
-    gDPSetEnvColor(db->p++, env_red, env_green, env_blue, 0xFF);
+    gDPSetPrimColor(db->p++, 0, 0, prim_red, prim_green, prim_blue, PAUSE_MENU_ACTIVE_ALPHA);
+    gDPSetEnvColor(db->p++, env_red, env_green, env_blue, PAUSE_MENU_ACTIVE_ALPHA);
     sprite_load(db, sprite, tile, 1);
-    sprite_draw(db, sprite, 0, left, top, GEAR_ICON_SIZE, GEAR_ICON_SIZE);
+    sprite_draw(db, sprite, 0, left, top, PAUSE_MENU_ICON_SIZE, PAUSE_MENU_ICON_SIZE);
     pause_menu_format_value(text, value);
     text_print(text, left + 16, top);
     gDPPipeSync(db->p++);
@@ -201,12 +237,13 @@ static void draw_counters(z64_disp_buf_t* db) {
     };
     const uint8_t* rupee_color = rupee_colors[z64_file.wallet];
 
-    draw_hud_count(db, &heart_sprite, 4, 92, GEAR_PANEL_TOP + 93, bingo_get_global_count(GCOUNT_HEART),
+    draw_hud_count(db, &heart_sprite, 4, GEAR_COUNTER_LEFT, GEAR_HEART_TOP,
+                   bingo_get_global_count(GCOUNT_HEART),
                    0xFF, 0x46, 0x32, 0x32, 0x28, 0x3C);
-    draw_hud_count(db, &key_rupee_clock_sprite, 1, 92, GEAR_PANEL_TOP + 110,
+    draw_hud_count(db, &key_rupee_clock_sprite, 1, GEAR_COUNTER_LEFT, GEAR_RUPEE_TOP,
                    bingo_get_goal_progress(BINGO_GOAL_N_500_RUPEES).current,
                    rupee_color[0], rupee_color[1], rupee_color[2], 0x00, 0x50, 0x00);
-    draw_count(db, &quest_items_sprite, 11, 92, GEAR_PANEL_TOP + 128,
+    draw_count(db, &quest_items_sprite, QUEST_TILE_GOLD_SKULLTULA, GEAR_COUNTER_LEFT, GEAR_TOKEN_TOP,
                bingo_get_goal_progress(BINGO_GOAL_N_30_DIFFERENT_SKULLTULAS).current,
                0xFF, 0xFF, 0xFF);
 }
@@ -218,29 +255,33 @@ static void draw_songs(z64_disp_buf_t* db) {
         Z64_ITEM_MINUET, Z64_ITEM_BOLERO, Z64_ITEM_SERENADE,
         Z64_ITEM_REQUIEM, Z64_ITEM_NOCTURNE, Z64_ITEM_PRELUDE,
     };
-    static const uint8_t song_colors[][3] = {
-        { 0xFF, 0xFF, 0xFF }, { 0xFF, 0xFF, 0xFF }, { 0xFF, 0xFF, 0xFF },
-        { 0xFF, 0xFF, 0xFF }, { 0xFF, 0xFF, 0xFF }, { 0xFF, 0xFF, 0xFF },
-        { 0x4F, 0xE5, 0x7A }, { 0xFF, 0x64, 0x4D }, { 0x55, 0xBA, 0xFF },
-        { 0xFF, 0xA9, 0x4F }, { 0xC7, 0x7C, 0xFF }, { 0xFF, 0xF4, 0x9B },
+    static const pause_reward_t warp_song_rewards[] = {
+        PAUSE_REWARD_FOREST,
+        PAUSE_REWARD_FIRE,
+        PAUSE_REWARD_WATER,
+        PAUSE_REWARD_SPIRIT,
+        PAUSE_REWARD_SHADOW,
+        PAUSE_REWARD_LIGHT,
     };
 
     for (uint8_t i = 0; i < 12; i++) {
+        const uint8_t* color = i < 6 ? 0 : pause_menu_reward_colors[warp_song_rewards[i - 6]];
+        uint8_t red = color ? color[0] : 0xFF;
+        uint8_t green = color ? color[1] : 0xFF;
+        uint8_t blue = color ? color[2] : 0xFF;
+
         gDPPipeSync(db->p++);
-        gDPSetPrimColor(db->p++, 0, 0, song_colors[i][0], song_colors[i][1], song_colors[i][2],
-                        bingo_item_owned(song_items[i]) ? 0xFF : 0x40);
+        gDPSetPrimColor(db->p++, 0, 0, red, green, blue,
+                        bingo_item_owned(song_items[i]) ? PAUSE_MENU_ACTIVE_ALPHA : PAUSE_MENU_DIM_ALPHA);
         sprite_load(db, &song_note_sprite, 0, 1);
-        sprite_draw(db, &song_note_sprite, 0, 152 + (i % 6) * GEAR_GRID_PITCH,
-                    GEAR_PANEL_TOP + 120 + (i / 6) * GEAR_GRID_PITCH, 9, 15);
+        sprite_draw(db, &song_note_sprite, 0, GEAR_INVENTORY_LEFT + (i % 6) * GEAR_GRID_PITCH,
+                    GEAR_SONG_TOP + (i / 6) * GEAR_GRID_PITCH, 9, 15);
     }
 }
 
 void draw_gear_info(z64_disp_buf_t* db) {
-    if (!CFG_DUNGEON_INFO_ENABLE || pause_item_menu_active() != PAUSE_ITEM_MENU_GEAR) {
-        return;
-    }
-
-    pause_menu_begin(db, 76, GEAR_PANEL_TOP, 183, 163, 0xD0);
+    pause_menu_begin(db, GEAR_PANEL_LEFT, GEAR_PANEL_TOP, GEAR_PANEL_WIDTH, GEAR_PANEL_HEIGHT,
+                     PAUSE_MENU_BACKDROP_ALPHA);
     draw_equipment(db);
     draw_inventory(db);
     draw_upgrades(db);

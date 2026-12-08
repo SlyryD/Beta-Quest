@@ -234,3 +234,9 @@ V3.0 Changes:
   * Added wraparound scrolling without empty pages
 
   * Tracks visited entrances, including generic and Fairy Fountain grottos
+
+## TODO
+
+* Audit the Master Quest Bingo goals to determine and implement how their requirements differ from Vanilla.
+
+* Add a debug menu listing every Bingo goal and whether it is currently satisfied.

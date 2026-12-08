@@ -154,8 +154,6 @@ static const world_map_area_entry_t world_map_areas[] = {
 
 static const int world_map_areas_length = array_size(world_map_areas);
 
-extern uint32_t CFG_WORLD_MAP_INFO_ENABLE;
-
 static bool has_hp_check(const hp_check_t* check) {
     switch (check->source) {
         case HP_SOURCE_CHEST:
@@ -262,13 +260,9 @@ uint8_t get_area_count(uint8_t area_index, uint8_t count_index) {
 }
 
 void draw_area_info(z64_disp_buf_t* db) {
-    if (!CFG_WORLD_MAP_INFO_ENABLE || pause_item_menu_active() != PAUSE_ITEM_MENU_AREAS) {
-        return;
-    }
-
     // Set up dimensions
 
-    int icon_size = 16;
+    int icon_size = PAUSE_MENU_LARGE_ICON_SIZE;
     int padding = 1;
     int bg_width = padding + (14 * font_sprite.tile_w) + padding +
                    (2 * icon_size) + padding +
@@ -286,7 +280,7 @@ void draw_area_info(z64_disp_buf_t* db) {
     int hp_count_left = hp_left + icon_size;
     int start_top = bg_top + padding;
 
-    pause_menu_begin(db, bg_left, bg_top, bg_width, bg_height, 0xD0);
+    pause_menu_begin(db, bg_left, bg_top, bg_width, bg_height, PAUSE_MENU_BACKDROP_ALPHA);
 
     // Draw area names
 
@@ -311,10 +305,8 @@ void draw_area_info(z64_disp_buf_t* db) {
         const world_map_area_entry_t* w = &world_map_areas[i];
         uint8_t child_tokens = get_tokens_with_mask(w->gs_flags_index, w->child_token_mask);
         uint8_t adult_tokens = get_tokens_with_mask(w->gs_flags_index, w->adult_token_mask);
-        char count[2] = "0";
-        count[0] += child_tokens + adult_tokens;
         int top = start_top + ((icon_size + padding) * i) + 1;
-        text_print(count, token_count_left + (icon_size - font_sprite.tile_w) / 2, top);
+        pause_menu_draw_centered_value(child_tokens + adult_tokens, token_count_left, icon_size, top);
     }
 
     // Draw child and adult token counts.
@@ -323,10 +315,10 @@ void draw_area_info(z64_disp_buf_t* db) {
         const world_map_area_entry_t* w = &world_map_areas[i];
         uint8_t child_tokens = get_tokens_with_mask(w->gs_flags_index, w->child_token_mask);
         uint8_t adult_tokens = get_tokens_with_mask(w->gs_flags_index, w->adult_token_mask);
-        char count[] = "(0/0)";
-        count[1] += child_tokens;
-        count[3] += adult_tokens;
+        char count[10];
         int top = start_top + ((icon_size + padding) * i) + 1;
+
+        pause_menu_format_fraction(count, child_tokens, adult_tokens, true);
         text_print(count, age_count_left, top);
     }
 
@@ -352,11 +344,9 @@ void draw_area_info(z64_disp_buf_t* db) {
             continue;
         }
 
-        int8_t hps = bingo_get_area_count(i, ACOUNT_HEART_PIECE);
-        char count[2] = "0";
-        count[0] += hps;
+        uint8_t hps = bingo_get_area_count(i, ACOUNT_HEART_PIECE);
         int top = start_top + ((icon_size + padding) * i) + 1;
-        text_print(count, hp_count_left + (icon_size - font_sprite.tile_w) / 2, top);
+        pause_menu_draw_centered_value(hps, hp_count_left, icon_size, top);
     }
 
     pause_menu_end(db);
