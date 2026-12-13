@@ -394,6 +394,26 @@ static void test_child_and_adult_skull_kids_are_counted_once() {
     }
 }
 
+static void test_mq_ice_cavern_wolfos_use_room_clear_fallback() {
+    reset_tracker(SCENE_ICE_CAVERN, 3, 1);
+    z64_file.scene_flags[SCENE_ICE_CAVERN].clear = 1 << 3;
+    count_tracker_update();
+
+    assert(extended_savectx.enemy_counts[ENEMY_WHITE_WOLFOS] == 1);
+    assert(count_tracker_get_enemy_count(ENEMY_WHITE_WOLFOS) == 1);
+
+    z64_game.room_index = 5;
+    count_tracker_update();
+    z64_file.scene_flags[SCENE_ICE_CAVERN].clear |= 1 << 5;
+    count_tracker_update();
+
+    assert(extended_savectx.enemy_counts[ENEMY_WHITE_WOLFOS] == 3);
+    assert(count_tracker_get_enemy_count(ENEMY_WHITE_WOLFOS) == 3);
+
+    count_tracker_update();
+    assert(extended_savectx.enemy_counts[ENEMY_WHITE_WOLFOS] == 3);
+}
+
 static void test_chest_counts_once_and_excludes_minigame() {
     z64_actor_t trap = make_actor(ACTOR_EN_BOX, 0, (GI_ICE_TRAP << 5) | 2, 0, 0, 0);
 
@@ -523,6 +543,7 @@ static void test_unique_cow_milk_awards() {
     z64_file.items[BOTTLE_SLOT_FIRST] = ITEM_MILK;
     count_tracker_update();
     assert(completed_objective_count(OBJECTIVE_COW_0, 16) == 0);
+
 }
 
 static void test_boss_room_one_clears_are_persisted() {
@@ -669,6 +690,7 @@ int main() {
     test_cutscene_map_iron_knuckles_are_counted();
     test_enemy_encounters_are_grouped_with_monotonic_ids();
     test_child_and_adult_skull_kids_are_counted_once();
+    test_mq_ice_cavern_wolfos_use_room_clear_fallback();
     test_chest_counts_once_and_excludes_minigame();
     test_variant_objective_encounter_sets();
     test_variant_chest_objectives();

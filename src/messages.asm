@@ -20,10 +20,10 @@ set_message_file_to_search:
     sw      $ra, 0x0000(t0)
 
     addiu   t0, r0, 0x00B4
-    beq     a1, t0, @dungeon_token_message
+    beq     a1, t0, @token_message
     nop
     addiu   t0, r0, 0x00B5
-    beq     a1, t0, @area_token_message
+    beq     a1, t0, @token_message
     nop
     addiu   t0, r0, 0x00C2
     beq     a1, t0, @heart_piece_message
@@ -73,17 +73,24 @@ set_message_file_to_search:
     b       @remap_dungeon_message
     nop
 
+; Vanilla selects 0xB4 or 0xB5 from an event flag, not from the
+; token's location. Use the current scene to choose the message table.
+@token_message:
+    jal     get_current_area_index
+    nop
+
+    sltiu   t0, v0, 0x000C
+    beqz    t0, @dungeon_token_message
+    nop
+
+    la      t2, area_token_message_ids
+    b       @remap_area_message
+    nop
+
 @dungeon_token_message:
     la      t2, dungeon_token_message_ids
     li      t3, 0x000A
     b       @remap_bounded_dungeon_message
-    nop
-
-@area_token_message:
-    jal     get_current_area_index
-    nop
-    la      t2, area_token_message_ids
-    b       @remap_area_message
     nop
 
 @heart_piece_message:
@@ -97,13 +104,22 @@ set_message_file_to_search:
     nop
 
 @select_heart_piece_location:
+    jal     get_current_area_index
+    nop
+    sltiu   t0, v0, 0x000C
+    bnez    t0, @lookup_area_heart_piece_message
+    nop
+
     li      t0, SAVE_CONTEXT
     lbu     t0, 0x1403(t0)
     addiu   t1, r0, 0x0009
     beq     t0, t1, @lookup_dungeon_heart_piece_message
     nop
-    jal     get_current_area_index
+
+    b       @lookup_message
     nop
+
+@lookup_area_heart_piece_message:
     la      t2, area_heart_piece_message_ids
     b       @remap_area_message
     nop

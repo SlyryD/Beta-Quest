@@ -5,6 +5,7 @@
 #include "gfx.h"
 #include "pause_menu.h"
 #include "text.h"
+#include "util.h"
 #include "z64.h"
 
 enum {
@@ -60,7 +61,7 @@ static void draw_current_ammo(z64_disp_buf_t* db, uint8_t value, uint8_t capacit
         blue = 0;
     }
 
-    pause_menu_draw_ammo_digits(db, value, icon_left + 2, icon_top + 7, red, green, blue);
+    pause_menu_draw_loaded_ammo_digits(db, value, icon_left + 2, icon_top + 7, red, green, blue);
 }
 
 static uint8_t capacity_for_level(uint8_t level, uint8_t first, uint8_t second, uint8_t third) {
@@ -80,9 +81,6 @@ static void draw_capacity(z64_disp_buf_t* db, uint8_t level, int small_tile, int
     uint8_t capacity = capacity_for_level(level, first_capacity, second_capacity, third_capacity);
 
     draw_item(db, level == 3 ? large_tile : small_tile, left, top, capacity > 0);
-    if (capacity > 0) {
-        draw_current_ammo(db, capacity, capacity, left, top);
-    }
 }
 
 static void draw_inventory_slot(z64_disp_buf_t* db, uint8_t slot, uint8_t fallback, int left, int top) {
@@ -146,27 +144,6 @@ static void draw_inventory(z64_disp_buf_t* db) {
                         GEAR_INVENTORY_LEFT + 5 * GEAR_GRID_PITCH,
                         GEAR_CONTENT_TOP + 3 * GEAR_GRID_PITCH);
 
-    uint8_t stick_capacity = capacity_for_level(bingo_get_capacity_level(Z64_ITEM_STICK), 10, 20, 30);
-    uint8_t nut_capacity = capacity_for_level(bingo_get_capacity_level(Z64_ITEM_NUT), 20, 30, 40);
-    uint8_t bomb_capacity = capacity_for_level(bingo_get_capacity_level(Z64_ITEM_BOMB), 20, 30, 40);
-    uint8_t bow_capacity = capacity_for_level(bingo_get_capacity_level(Z64_ITEM_BOW), 30, 40, 50);
-    uint8_t sling_capacity = capacity_for_level(bingo_get_capacity_level(Z64_ITEM_SLINGSHOT), 30, 40, 50);
-
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_STICK), stick_capacity, GEAR_INVENTORY_LEFT, GEAR_CONTENT_TOP);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_NUT), nut_capacity,
-                      GEAR_INVENTORY_LEFT + GEAR_GRID_PITCH, GEAR_CONTENT_TOP);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BOMB), bomb_capacity,
-                      GEAR_INVENTORY_LEFT + 2 * GEAR_GRID_PITCH, GEAR_CONTENT_TOP);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BOW), bow_capacity,
-                      GEAR_INVENTORY_LEFT + 3 * GEAR_GRID_PITCH, GEAR_CONTENT_TOP);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_SLINGSHOT), sling_capacity, GEAR_INVENTORY_LEFT,
-                      GEAR_CONTENT_TOP + GEAR_GRID_PITCH);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BOMBCHU), 50,
-                      GEAR_INVENTORY_LEFT + 2 * GEAR_GRID_PITCH,
-                      GEAR_CONTENT_TOP + GEAR_GRID_PITCH);
-    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BEANS), 10,
-                      GEAR_INVENTORY_LEFT + 2 * GEAR_GRID_PITCH,
-                      GEAR_CONTENT_TOP + 2 * GEAR_GRID_PITCH);
 }
 
 static void draw_upgrade(z64_disp_buf_t* db, int first_tile, uint8_t level, int left, int top) {
@@ -264,6 +241,7 @@ static void draw_songs(z64_disp_buf_t* db) {
         PAUSE_REWARD_LIGHT,
     };
 
+    sprite_load(db, &song_note_sprite, 0, 1);
     for (uint8_t i = 0; i < 12; i++) {
         const uint8_t* color = i < 6 ? 0 : pause_menu_reward_colors[warp_song_rewards[i - 6]];
         uint8_t red = color ? color[0] : 0xFF;
@@ -273,9 +251,61 @@ static void draw_songs(z64_disp_buf_t* db) {
         gDPPipeSync(db->p++);
         gDPSetPrimColor(db->p++, 0, 0, red, green, blue,
                         bingo_item_owned(song_items[i]) ? PAUSE_MENU_ACTIVE_ALPHA : PAUSE_MENU_DIM_ALPHA);
-        sprite_load(db, &song_note_sprite, 0, 1);
         sprite_draw(db, &song_note_sprite, 0, GEAR_INVENTORY_LEFT + (i % 6) * GEAR_GRID_PITCH,
                     GEAR_SONG_TOP + (i / 6) * GEAR_GRID_PITCH, 9, 15);
+    }
+}
+
+static void draw_ammo(z64_disp_buf_t* db) {
+    static const struct {
+        uint8_t item;
+        uint8_t slot;
+        uint8_t first;
+        uint8_t second;
+        uint8_t third;
+        int left;
+        int top;
+    } inventory_ammo[] = {
+        { Z64_ITEM_STICK, Z64_SLOT_STICK, 10, 20, 30, GEAR_INVENTORY_LEFT, GEAR_CONTENT_TOP },
+        { Z64_ITEM_NUT, Z64_SLOT_NUT, 20, 30, 40, GEAR_INVENTORY_LEFT + GEAR_GRID_PITCH, GEAR_CONTENT_TOP },
+        { Z64_ITEM_BOMB, Z64_SLOT_BOMB, 20, 30, 40, GEAR_INVENTORY_LEFT + 2 * GEAR_GRID_PITCH, GEAR_CONTENT_TOP },
+        { Z64_ITEM_BOW, Z64_SLOT_BOW, 30, 40, 50, GEAR_INVENTORY_LEFT + 3 * GEAR_GRID_PITCH, GEAR_CONTENT_TOP },
+        { Z64_ITEM_SLINGSHOT, Z64_SLOT_SLINGSHOT, 30, 40, 50, GEAR_INVENTORY_LEFT,
+          GEAR_CONTENT_TOP + GEAR_GRID_PITCH },
+    };
+    static const struct {
+        uint8_t item;
+        uint8_t first;
+        uint8_t second;
+        uint8_t third;
+        int left;
+    } capacities[] = {
+        { Z64_ITEM_BOW, 30, 40, 50, GEAR_UPGRADE_LEFT },
+        { Z64_ITEM_SLINGSHOT, 30, 40, 50, GEAR_UPGRADE_LEFT + GEAR_GRID_PITCH },
+        { Z64_ITEM_BOMB, 20, 30, 40, GEAR_UPGRADE_LEFT + 2 * GEAR_GRID_PITCH },
+        { Z64_ITEM_STICK, 10, 20, 30, GEAR_UPGRADE_LEFT + 3 * GEAR_GRID_PITCH },
+        { Z64_ITEM_NUT, 20, 30, 40, GEAR_UPGRADE_LEFT + 4 * GEAR_GRID_PITCH },
+    };
+
+    sprite_load(db, &item_digit_sprite, 0, 10);
+    for (int i = 0; i < array_size(inventory_ammo); i++) {
+        uint8_t capacity = capacity_for_level(bingo_get_capacity_level(inventory_ammo[i].item),
+                                             inventory_ammo[i].first, inventory_ammo[i].second,
+                                             inventory_ammo[i].third);
+        draw_current_ammo(db, bingo_get_ammo(inventory_ammo[i].slot), capacity,
+                          inventory_ammo[i].left, inventory_ammo[i].top);
+    }
+    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BOMBCHU), 50,
+                      GEAR_INVENTORY_LEFT + 2 * GEAR_GRID_PITCH, GEAR_CONTENT_TOP + GEAR_GRID_PITCH);
+    draw_current_ammo(db, bingo_get_ammo(Z64_SLOT_BEANS), 10,
+                      GEAR_INVENTORY_LEFT + 2 * GEAR_GRID_PITCH, GEAR_CONTENT_TOP + 2 * GEAR_GRID_PITCH);
+
+    for (int i = 0; i < array_size(capacities); i++) {
+        uint8_t capacity = capacity_for_level(bingo_get_capacity_level(capacities[i].item),
+                                             capacities[i].first, capacities[i].second, capacities[i].third);
+        if (capacity > 0) {
+            draw_current_ammo(db, capacity, capacity, capacities[i].left, GEAR_CAPACITY_TOP);
+        }
     }
 }
 
@@ -287,5 +317,6 @@ void draw_gear_info(z64_disp_buf_t* db) {
     draw_upgrades(db);
     draw_counters(db);
     draw_songs(db);
+    draw_ammo(db);
     pause_menu_end(db);
 }

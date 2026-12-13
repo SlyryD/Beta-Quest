@@ -76,7 +76,8 @@ typedef enum {
     AREA_KAKARIKO = 0x08,
     AREA_LOST_WOODS = 0x09,
     AREA_KOKIRI_FOREST = 0x0A,
-    AREA_ZORA = 0x0B
+    AREA_ZORA = 0x0B,
+    AREA_COUNT = 0x0C
 } area_t;
 
 typedef enum {
@@ -126,6 +127,8 @@ typedef enum {
     // Quest
     ACOUNT_TOKEN = 0x00,
     ACOUNT_HEART_PIECE = 0x01,
+    ACOUNT_CHILD_TOKEN = 0x02,
+    ACOUNT_ADULT_TOKEN = 0x03,
 } area_count_t;
 
 typedef enum {
@@ -147,6 +150,7 @@ typedef enum {
     GCOUNT_ELEMENTAL_ARROW = 0x30,
     GCOUNT_FAIRY_SPELL = 0x31,
     GCOUNT_BOTTLE_SLOT = 0x32,
+    GCOUNT_MAGIC_BEAN = 0x33,
     // Flags
     GCOUNT_CARPENTER = 0x40,
     // Items not present in menu (count stored in save context)
@@ -176,7 +180,7 @@ uint8_t get_tokens(gs_flags_index_t gs_flags_index);
 uint8_t get_tokens_with_mask(gs_flags_index_t gs_flags_index, uint8_t mask);
 uint8_t get_carpenters_freed(uint16_t event_flags);
 uint8_t get_trial_beams_cleared(const uint16_t* event_chk_inf);
-bool get_trial_beam_cleared(trial_t trial);
+bool get_trial_beam_cleared(const uint16_t* event_chk_inf, trial_t trial);
 bool count_scene_switch_set(uint8_t scene, uint8_t flag);
 bool count_scene_chest_opened(uint8_t scene, uint8_t flag);
 bool count_scene_collect_set(uint8_t scene, uint8_t flag);
@@ -184,6 +188,9 @@ bool count_event_check_set(uint8_t flag);
 bool count_item_get_set(uint8_t flag);
 uint8_t count_completed_objectives(uint8_t first, uint8_t count);
 uint8_t get_global_count(uint8_t count_index);
+uint8_t get_area_count(uint8_t area_index, uint8_t count_index);
+bool area_count_available(uint8_t area_index, uint8_t count_index);
+uint8_t get_current_area_index(void);
 uint8_t get_fire_goron_total(void);
 bool all_counts_nonzero(const uint8_t* counts, uint8_t count);
 

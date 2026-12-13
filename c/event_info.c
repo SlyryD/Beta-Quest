@@ -64,9 +64,17 @@ static int event_row_top(int start_top, int row_height, event_row_t row) {
 }
 
 void draw_event_info(z64_disp_buf_t* db) {
-    static const pause_reward_t trial_rewards[] = {
-        PAUSE_REWARD_LIGHT, PAUSE_REWARD_FOREST, PAUSE_REWARD_FIRE,
-        PAUSE_REWARD_WATER, PAUSE_REWARD_SPIRIT, PAUSE_REWARD_SHADOW,
+    typedef struct {
+        trial_t trial;
+        pause_reward_t reward;
+    } trial_indicator_t;
+    static const trial_indicator_t trial_indicators[] = {
+        { TRIAL_FOREST, PAUSE_REWARD_FOREST },
+        { TRIAL_FIRE, PAUSE_REWARD_FIRE },
+        { TRIAL_WATER, PAUSE_REWARD_WATER },
+        { TRIAL_SPIRIT, PAUSE_REWARD_SPIRIT },
+        { TRIAL_SHADOW, PAUSE_REWARD_SHADOW },
+        { TRIAL_LIGHT, PAUSE_REWARD_LIGHT },
     };
     int bg_left = 20;
     int bg_width = 264;
@@ -151,15 +159,18 @@ void draw_event_info(z64_disp_buf_t* db) {
     top = event_row_top(start_top, row_height, EVENT_ROW_TRIALS);
     text_print("Ganon", label_left, top);
     text_print("Trials", objective_left, top);
-    for (trial_t trial = TRIAL_LIGHT; trial < TRIAL_COUNT; trial++) {
-        const uint8_t* color = pause_menu_reward_colors[trial_rewards[trial]];
-        draw_status_sprite(db, &medals_sprite, trial, indicator_left + trial * 16, top, PAUSE_MENU_ICON_SIZE,
-                           get_trial_beam_cleared(trial), color[0], color[1], color[2]);
+    for (int slot = 0; slot < array_size(trial_indicators); slot++) {
+        const trial_indicator_t* indicator = &trial_indicators[slot];
+        const uint8_t* color = pause_menu_reward_colors[indicator->reward];
+        draw_status_sprite(db, &medals_sprite, slot, indicator_left + slot * 16, top, PAUSE_MENU_ICON_SIZE,
+                           get_trial_beam_cleared(z64_file.event_chk_inf, indicator->trial),
+                           color[0], color[1], color[2]);
     }
     sprite_load(db, &map_dungeon_entrance_sprite, 0, 1);
-    for (trial_t trial = TRIAL_LIGHT; trial < TRIAL_COUNT; trial++) {
+    for (int slot = 0; slot < array_size(trial_indicators); slot++) {
+        trial_t trial = trial_indicators[slot].trial;
         if (count_objective_is_complete(OBJECTIVE_TRIAL_LIGHT_END + trial)) {
-            sprite_draw(db, &map_dungeon_entrance_sprite, 0, indicator_left + trial * 16 + 7, top + 7, 8, 8);
+            sprite_draw(db, &map_dungeon_entrance_sprite, 0, indicator_left + slot * 16 + 7, top + 7, 8, 8);
         }
     }
 

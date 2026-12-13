@@ -13,7 +13,7 @@
 
 static uint8_t global_counts[256];
 static uint8_t dungeon_counts[256][3];
-static uint8_t area_counts[16][2];
+static uint8_t area_counts[AREA_COUNT][4];
 static bool objectives[OBJECTIVE_COUNT];
 static bool dungeon_complete[20];
 static bool boss_clear[20];
@@ -35,7 +35,7 @@ uint8_t get_dungeon_count(uint8_t dungeon_index, uint8_t count_index) {
 }
 
 uint8_t get_area_count(uint8_t area_index, uint8_t count_index) {
-    return (area_index < 16 && count_index < 2) ? area_counts[area_index][count_index] : 0xFF;
+    return (area_index < AREA_COUNT && count_index < 4) ? area_counts[area_index][count_index] : 0xFF;
 }
 
 uint8_t get_current_area_index(void) {
@@ -66,7 +66,8 @@ uint8_t count_completed_objectives(uint8_t first, uint8_t count) {
     return completed;
 }
 
-bool get_trial_beam_cleared(trial_t trial) {
+bool get_trial_beam_cleared(const uint16_t* event_chk_inf, trial_t trial) {
+    (void)event_chk_inf;
     return trial < TRIAL_COUNT && global_counts[GCOUNT_TRIAL_BEAMS] > trial;
 }
 
@@ -88,7 +89,13 @@ bool count_event_check_set(uint8_t flag) {
 
 uint8_t get_tokens_with_mask(gs_flags_index_t index, uint8_t mask) {
     (void)index;
-    return global_counts[0xFE] & mask;
+    uint8_t flags = global_counts[0xFE] & mask;
+    uint8_t count = 0;
+    while (flags) {
+        count += flags & 1;
+        flags >>= 1;
+    }
+    return count;
 }
 
 static void reset_state(void) {
@@ -256,6 +263,20 @@ static void test_trial_ends_are_distinct_from_beams(void) {
     }
 }
 
+static void test_zora_token_age_counts_are_distinct(void) {
+    area_counts[AREA_ZORA][ACOUNT_CHILD_TOKEN] = 3;
+    assert(!bingo_goal_is_complete(BINGO_GOAL_ALL_4_CHILD_SKULLTULAS_IN_ZORA_S_DOMAIN_AREA));
+
+    area_counts[AREA_ZORA][ACOUNT_CHILD_TOKEN] = 4;
+    assert(bingo_goal_is_complete(BINGO_GOAL_ALL_4_CHILD_SKULLTULAS_IN_ZORA_S_DOMAIN_AREA));
+    assert(!bingo_goal_is_complete(BINGO_GOAL_ALL_4_ADULT_SKULLTULAS_IN_ZORA_S_DOMAIN_AREA));
+
+    area_counts[AREA_ZORA][ACOUNT_CHILD_TOKEN] = 0;
+    area_counts[AREA_ZORA][ACOUNT_ADULT_TOKEN] = 4;
+    assert(!bingo_goal_is_complete(BINGO_GOAL_ALL_4_CHILD_SKULLTULAS_IN_ZORA_S_DOMAIN_AREA));
+    assert(bingo_goal_is_complete(BINGO_GOAL_ALL_4_ADULT_SKULLTULAS_IN_ZORA_S_DOMAIN_AREA));
+}
+
 static void test_upgrade_goals_require_exact_levels(void) {
     assert(!bingo_item_owned(Z64_ITEM_BOW));
     z64_file.bullet_bag = 2;
@@ -357,6 +378,8 @@ int main(void) {
     test_equipment_set_progress();
     reset_state();
     test_trial_ends_are_distinct_from_beams();
+    reset_state();
+    test_zora_token_age_counts_are_distinct();
     reset_state();
     test_upgrade_goals_require_exact_levels();
     reset_state();

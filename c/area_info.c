@@ -11,253 +11,20 @@
 #include "util.h"
 #include "z64.h"
 
-typedef enum {
-    HS_HBA = 0x00, // horseback archery
-    HS_POE_POINTS = 0x01,
-    HS_FISHING = 0x02,
-    HS_HORSE_RACE = 0x03,
-    HS_MARATHON = 0x04,
-    HS_UNK_05 = 0x05,
-    HS_DAMPE_RACE = 0x06
-} high_scores_t;
-
-typedef enum {
-    HP_SOURCE_CHEST,
-    HP_SOURCE_COLLECT,
-    HP_SOURCE_HIGH_SCORE,
-    HP_SOURCE_EVENT_CHECK,
-    HP_SOURCE_ITEM_GET,
-    HP_SOURCE_INFO_TABLE,
-} hp_source_t;
-
-typedef struct {
-    uint8_t source;
-    uint8_t index;
-    uint16_t flag;
-} hp_check_t;
-
-#define HP_CHEST(scene, flag) { HP_SOURCE_CHEST, SCENE_##scene, flag }
-#define HP_COLLECT(scene, flag) { HP_SOURCE_COLLECT, SCENE_##scene, flag }
-#define HP_HIGH_SCORE(score, flag) { HP_SOURCE_HIGH_SCORE, HS_##score, flag }
-#define HP_EVENT_CHECK(flag) { HP_SOURCE_EVENT_CHECK, 0, flag }
-#define HP_ITEM_GET(flag) { HP_SOURCE_ITEM_GET, 0, flag }
-#define HP_INFO_TABLE(flag) { HP_SOURCE_INFO_TABLE, 0, flag }
-
-static const hp_check_t wasteland_hp_checks[] = {
-    HP_COLLECT(DESERT_COLOSSUS, 0x0D), // Colossus freestanding HP
+static const char area_names[AREA_COUNT][15] = {
+    [AREA_WASTELAND] = "Wasteland Area",
+    [AREA_FORTRESS] = "Fortress Area",
+    [AREA_GERUDO_VALLEY] = "Gerudo Valley",
+    [AREA_LAKE_HYLIA] = "Lake Hylia",
+    [AREA_LON_LON_RANCH] = "Lon Lon Ranch",
+    [AREA_MARKET] = "Market Area",
+    [AREA_HYRULE_FIELD] = "Hyrule Field",
+    [AREA_DEATH_MOUNTAIN] = "Death Mountain",
+    [AREA_KAKARIKO] = "Kakariko Area",
+    [AREA_LOST_WOODS] = "Lost Woods",
+    [AREA_KOKIRI_FOREST] = "Kokiri Forest",
+    [AREA_ZORA] = "Zora Area",
 };
-
-static const hp_check_t fortress_hp_checks[] = {
-    HP_CHEST(GERUDOS_FORTRESS, 0x00),   // Gerudo Fortress chest
-    HP_INFO_TABLE(0x190),               // Horseback archery 1,000 points
-    HP_COLLECT(GERUDOS_FORTRESS, 0x01), // Gerudo Fortress child HP
-};
-
-static const hp_check_t gerudo_valley_hp_checks[] = {
-    HP_COLLECT(GERUDO_VALLEY, 0x02), // Crate freestanding HP
-    HP_COLLECT(GERUDO_VALLEY, 0x01), // Waterfall freestanding HP
-};
-
-static const hp_check_t lake_hylia_hp_checks[] = {
-    HP_HIGH_SCORE(FISHING, 0x400), // Child fishing
-    HP_ITEM_GET(0x10),             // Laboratory dive
-    HP_COLLECT(LAKE_HYLIA, 0x1E),  // Freestanding HP
-};
-
-static const hp_check_t lon_lon_ranch_hp_checks[] = {
-    HP_COLLECT(RANCH_HOUSE_SILO, 0x01), // Freestanding HP
-};
-
-static const hp_check_t market_hp_checks[] = {
-    HP_ITEM_GET(0x12),                 // Bombchu Bowling second prize
-    HP_INFO_TABLE(0x191),              // Lost dog
-    HP_CHEST(TREASURE_BOX_SHOP, 0x0A), // Treasure Chest Game reward
-};
-
-static const hp_check_t hyrule_field_hp_checks[] = {
-    HP_COLLECT(GROTTOS, 0x01), // Tektite Grotto freestanding HP
-    HP_ITEM_GET(0x0B),         // Deku Scrub Grotto
-};
-
-static const hp_check_t death_mountain_hp_checks[] = {
-    HP_COLLECT(DEATH_MOUNTAIN_TRAIL, 0x1E),  // DMT freestanding HP
-    HP_COLLECT(DEATH_MOUNTAIN_CRATER, 0x08), // DMC volcano freestanding HP
-    HP_COLLECT(DEATH_MOUNTAIN_CRATER, 0x02), // DMC wall freestanding HP
-    HP_COLLECT(GORON_CITY, 0x1F),            // Goron City pot freestanding HP
-};
-
-static const hp_check_t kakariko_hp_checks[] = {
-    HP_COLLECT(IMPAS_HOUSE, 0x01),           // Impa's House freestanding HP
-    HP_COLLECT(DAMPES_GRAVE_WINDMILL, 0x01), // Windmill freestanding HP
-    HP_ITEM_GET(0x15),                       // Man on roof
-    HP_EVENT_CHECK(0xDE),                    // 50 Gold Skulltula reward
-    HP_CHEST(REDEAD_GRAVE, 0x00),            // Heart Piece Grave chest
-    HP_COLLECT(GRAVEYARD, 0x04),             // Graveyard freestanding HP
-    HP_ITEM_GET(0x1C),                       // Dampe's Gravedigging Tour
-    HP_COLLECT(DAMPES_GRAVE_WINDMILL, 0x07), // Dampe race freestanding HP
-};
-
-static const hp_check_t lost_woods_hp_checks[] = {
-    HP_ITEM_GET(0x17), // Ocarina memory game
-    HP_ITEM_GET(0x16), // Skull Kid
-};
-
-static const hp_check_t zora_hp_checks[] = {
-    HP_EVENT_CHECK(0xD6),             // Frogs in the rain
-    HP_EVENT_CHECK(0xD0),             // Frogs Ocarina Game
-    HP_COLLECT(ZORAS_RIVER, 0x04),    // Near Open Grotto freestanding HP
-    HP_COLLECT(ZORAS_RIVER, 0x0B),    // Near Domain freestanding HP
-    HP_CHEST(ZORAS_DOMAIN, 0x00),     // Zora's Domain chest
-    HP_COLLECT(ZORAS_FOUNTAIN, 0x01), // Iceberg freestanding HP
-    HP_COLLECT(ZORAS_FOUNTAIN, 0x14), // Bottom freestanding HP
-};
-
-#undef HP_CHEST
-#undef HP_COLLECT
-#undef HP_HIGH_SCORE
-#undef HP_EVENT_CHECK
-#undef HP_ITEM_GET
-#undef HP_INFO_TABLE
-
-typedef struct {
-    uint8_t index;
-    gs_flags_index_t gs_flags_index;
-    uint8_t child_token_mask;
-    uint8_t adult_token_mask;
-    const hp_check_t* hp_checks;
-    uint8_t hp_check_count;
-    char name[15];
-} world_map_area_entry_t;
-
-#define WORLD_MAP_AREA(area, child_mask, adult_mask, hp_checks, name) \
-    { AREA_##area, GS_FLAGS_##area, child_mask, adult_mask, hp_checks, array_size(hp_checks), name }
-#define WORLD_MAP_AREA_WITHOUT_HPS(area, child_mask, adult_mask, name) \
-    { AREA_##area, GS_FLAGS_##area, child_mask, adult_mask, 0, 0, name }
-
-static const world_map_area_entry_t world_map_areas[] = {
-    WORLD_MAP_AREA(WASTELAND, 0x01, 0x0E, wasteland_hp_checks, "Wasteland Area"),
-    WORLD_MAP_AREA(FORTRESS, 0x00, 0x03, fortress_hp_checks, "Fortress Area"),
-    WORLD_MAP_AREA(GERUDO_VALLEY, 0x03, 0x0C, gerudo_valley_hp_checks, "Gerudo Valley"),
-    WORLD_MAP_AREA(LAKE_HYLIA, 0x07, 0x18, lake_hylia_hp_checks, "Lake Hylia"),
-    WORLD_MAP_AREA(LON_LON_RANCH, 0x0F, 0x00, lon_lon_ranch_hp_checks, "Lon Lon Ranch"),
-    WORLD_MAP_AREA(MARKET, 0x06, 0x01, market_hp_checks, "Market Area"),
-    WORLD_MAP_AREA(HYRULE_FIELD, 0x03, 0x00, hyrule_field_hp_checks, "Hyrule Field"),
-    WORLD_MAP_AREA(DEATH_MOUNTAIN, 0x07, 0xF8, death_mountain_hp_checks, "Death Mountain"),
-    WORLD_MAP_AREA(KAKARIKO, 0xBF, 0x40, kakariko_hp_checks, "Kakariko Area"),
-    WORLD_MAP_AREA(LOST_WOODS, 0x03, 0x0C, lost_woods_hp_checks, "Lost Woods"),
-    WORLD_MAP_AREA_WITHOUT_HPS(KOKIRI_FOREST, 0x03, 0x04, "Kokiri Forest"),
-    WORLD_MAP_AREA(ZORA, 0x07, 0xF8, zora_hp_checks, "Zora Area"),
-};
-
-#undef WORLD_MAP_AREA
-#undef WORLD_MAP_AREA_WITHOUT_HPS
-
-static const int world_map_areas_length = array_size(world_map_areas);
-
-static bool has_hp_check(const hp_check_t* check) {
-    switch (check->source) {
-        case HP_SOURCE_CHEST:
-            return (z64_game.scene_index == check->index && (z64_game.chest_flags & (1 << check->flag))) ||
-                   (z64_file.scene_flags[check->index].chest & (1 << check->flag));
-        case HP_SOURCE_COLLECT:
-            return (z64_game.scene_index == check->index && (z64_game.collect_flags & (1 << check->flag))) ||
-                   (z64_file.scene_flags[check->index].collect & (1 << check->flag));
-        case HP_SOURCE_HIGH_SCORE:
-            return z64_file.high_scores[check->index] & check->flag;
-        case HP_SOURCE_EVENT_CHECK:
-            return z64_file.event_chk_inf[check->flag >> 4] & (1 << (check->flag & 0xF));
-        case HP_SOURCE_ITEM_GET:
-            return z64_file.item_get_inf[check->flag >> 4] & (1 << (check->flag & 0xF));
-        case HP_SOURCE_INFO_TABLE:
-            return z64_file.inf_table[check->flag >> 4] & (1 << (check->flag & 0xF));
-        default:
-            return false;
-    }
-}
-
-static bool is_valid_area_index(uint8_t area_index) {
-    return area_index < world_map_areas_length && world_map_areas[area_index].index == area_index;
-}
-
-uint8_t get_current_area_index(void) {
-    switch (z64_game.scene_index) {
-        case SCENE_DESERT_COLOSSUS:
-        case SCENE_HAUNTED_WASTELAND:
-            return AREA_WASTELAND;
-        case SCENE_GERUDOS_FORTRESS:
-            return AREA_FORTRESS;
-        case SCENE_GERUDO_VALLEY:
-            return AREA_GERUDO_VALLEY;
-        case SCENE_LAKE_HYLIA:
-        case SCENE_LAKESIDE_LABORATORY:
-        case SCENE_FISHING_POND:
-            return AREA_LAKE_HYLIA;
-        case SCENE_RANCH_HOUSE_SILO:
-            return AREA_LON_LON_RANCH;
-        case SCENE_DOG_LADY_HOUSE:
-        case SCENE_SHOOTING_GALLERY:
-        case SCENE_BOMBCHU_BOWLING_ALLEY:
-        case SCENE_TREASURE_BOX_SHOP:
-            return AREA_MARKET;
-        case SCENE_GROTTOS:
-            return AREA_HYRULE_FIELD;
-        case SCENE_DEATH_MOUNTAIN_TRAIL:
-        case SCENE_DEATH_MOUNTAIN_CRATER:
-        case SCENE_GORON_CITY:
-            return AREA_DEATH_MOUNTAIN;
-        case SCENE_IMPAS_HOUSE:
-        case SCENE_REDEAD_GRAVE:
-        case SCENE_DAMPES_GRAVE_WINDMILL:
-        case SCENE_HOUSE_OF_SKULLTULA:
-        case SCENE_KAKARIKO_VILLAGE:
-        case SCENE_GRAVEYARD:
-            return AREA_KAKARIKO;
-        case SCENE_LOST_WOODS:
-            return AREA_LOST_WOODS;
-        case SCENE_KOKIRI_FOREST:
-            return AREA_KOKIRI_FOREST;
-        case SCENE_ZORAS_RIVER:
-        case SCENE_ZORAS_DOMAIN:
-        case SCENE_ZORAS_FOUNTAIN:
-            return AREA_ZORA;
-        default:
-            return 0xFF;
-    }
-}
-
-static uint8_t get_area_tokens(uint8_t area_index) {
-    return get_tokens(world_map_areas[area_index].gs_flags_index);
-}
-
-static uint8_t get_area_hps(uint8_t area_index) {
-    uint8_t hps = 0;
-    const world_map_area_entry_t* area = &world_map_areas[area_index];
-    for (int i = 0; i < area->hp_check_count; i++) {
-        if (has_hp_check(&area->hp_checks[i])) {
-            hps += 1;
-        }
-    }
-
-    return hps;
-}
-
-uint8_t get_area_count(uint8_t area_index, uint8_t count_index) {
-    if (!is_valid_area_index(area_index)) {
-        return 0xFF;
-    }
-
-    switch (count_index) {
-        case ACOUNT_TOKEN: {
-            return get_area_tokens(area_index);
-        }
-        case ACOUNT_HEART_PIECE: {
-            return get_area_hps(area_index);
-        }
-        default: {
-            return 0xFF;
-        }
-    }
-}
 
 void draw_area_info(z64_disp_buf_t* db) {
     // Set up dimensions
@@ -267,8 +34,8 @@ void draw_area_info(z64_disp_buf_t* db) {
     int bg_width = padding + (14 * font_sprite.tile_w) + padding +
                    (2 * icon_size) + padding +
                    (5 * font_sprite.tile_w) + padding +
-                   (2 * icon_size) + padding;
-    int bg_height = padding + (world_map_areas_length * (icon_size + padding));
+                   (3 * icon_size) + padding;
+    int bg_height = padding + (AREA_COUNT * (icon_size + padding));
     int bg_left = (Z64_SCREEN_WIDTH - bg_width) / 2;
     int bg_top = (Z64_SCREEN_HEIGHT - bg_height) / 2;
 
@@ -278,43 +45,40 @@ void draw_area_info(z64_disp_buf_t* db) {
     int age_count_left = token_count_left + icon_size + padding;
     int hp_left = age_count_left + (5 * font_sprite.tile_w) + padding;
     int hp_count_left = hp_left + icon_size;
+    int status_left = hp_count_left + icon_size;
     int start_top = bg_top + padding;
 
     pause_menu_begin(db, bg_left, bg_top, bg_width, bg_height, PAUSE_MENU_BACKDROP_ALPHA);
 
     // Draw area names
 
-    for (int i = 0; i < world_map_areas_length; i++) {
-        const world_map_area_entry_t* w = &world_map_areas[i];
+    for (int i = 0; i < AREA_COUNT; i++) {
         int top = start_top + ((icon_size + padding) * i) + 1;
-        text_print(w->name, name_left, top);
+        text_print(area_names[i], name_left, top);
     }
 
     // Draw skull sprite
 
     sprite_load(db, &quest_items_sprite, 11, 1);
 
-    for (int i = 0; i < world_map_areas_length; i++) {
+    for (int i = 0; i < AREA_COUNT; i++) {
         int top = start_top + ((icon_size + padding) * i);
         sprite_draw(db, &quest_items_sprite, 0, token_left, top, icon_size, icon_size);
     }
 
     // Draw total token counts after the skull icons.
 
-    for (int i = 0; i < world_map_areas_length; i++) {
-        const world_map_area_entry_t* w = &world_map_areas[i];
-        uint8_t child_tokens = get_tokens_with_mask(w->gs_flags_index, w->child_token_mask);
-        uint8_t adult_tokens = get_tokens_with_mask(w->gs_flags_index, w->adult_token_mask);
+    for (int i = 0; i < AREA_COUNT; i++) {
+        uint16_t tokens = bingo_get_area_count(i, ACOUNT_TOKEN);
         int top = start_top + ((icon_size + padding) * i) + 1;
-        pause_menu_draw_centered_value(child_tokens + adult_tokens, token_count_left, icon_size, top);
+        pause_menu_draw_centered_value(tokens, token_count_left, icon_size, top);
     }
 
     // Draw child and adult token counts.
 
-    for (int i = 0; i < world_map_areas_length; i++) {
-        const world_map_area_entry_t* w = &world_map_areas[i];
-        uint8_t child_tokens = get_tokens_with_mask(w->gs_flags_index, w->child_token_mask);
-        uint8_t adult_tokens = get_tokens_with_mask(w->gs_flags_index, w->adult_token_mask);
+    for (int i = 0; i < AREA_COUNT; i++) {
+        uint16_t child_tokens = bingo_get_area_count(i, ACOUNT_CHILD_TOKEN);
+        uint16_t adult_tokens = bingo_get_area_count(i, ACOUNT_ADULT_TOKEN);
         char count[10];
         int top = start_top + ((icon_size + padding) * i) + 1;
 
@@ -326,9 +90,8 @@ void draw_area_info(z64_disp_buf_t* db) {
 
     sprite_load(db, &quest_items_sprite, 13, 1);
 
-    for (int i = 0; i < world_map_areas_length; i++) {
-        const world_map_area_entry_t* w = &world_map_areas[i];
-        if (w->hp_check_count == 0) {
+    for (int i = 0; i < AREA_COUNT; i++) {
+        if (!area_count_available(i, ACOUNT_HEART_PIECE)) {
             continue;
         }
 
@@ -338,15 +101,43 @@ void draw_area_info(z64_disp_buf_t* db) {
 
     // Draw Heart Piece counts after their icons.
 
-    for (int i = 0; i < world_map_areas_length; i++) {
-        const world_map_area_entry_t* w = &world_map_areas[i];
-        if (w->hp_check_count == 0) {
+    for (int i = 0; i < AREA_COUNT; i++) {
+        if (!area_count_available(i, ACOUNT_HEART_PIECE)) {
             continue;
         }
 
         uint8_t hps = bingo_get_area_count(i, ACOUNT_HEART_PIECE);
         int top = start_top + ((icon_size + padding) * i) + 1;
         pause_menu_draw_centered_value(hps, hp_count_left, icon_size, top);
+    }
+
+    // Draw binary regional Rupee chest indicators.
+
+    sprite_load(db, &key_rupee_clock_sprite, 1, 1);
+
+    for (int i = 0; i < AREA_COUNT; i++) {
+        bingo_goal_t goal;
+        uint8_t red;
+        uint8_t green;
+        uint8_t blue;
+
+        if (i == AREA_WASTELAND) {
+            goal = BINGO_GOAL_OPEN_50_RUPEE_CHEST_IN_WASTELAND;
+            red = 0xFF;
+            green = 0x5A;
+            blue = 0xFF;
+        } else if (i == AREA_KOKIRI_FOREST) {
+            goal = BINGO_GOAL_OPEN_MIDO_S_GREEN_RUPEE_CHEST;
+            red = 0xC8;
+            green = 0xFF;
+            blue = 0x64;
+        } else {
+            continue;
+        }
+
+        int top = start_top + ((icon_size + padding) * i);
+        pause_menu_draw_loaded_sprite(db, &key_rupee_clock_sprite, status_left + 2, top + 2, 12, 12,
+                                      bingo_goal_is_complete(goal), red, green, blue);
     }
 
     pause_menu_end(db);

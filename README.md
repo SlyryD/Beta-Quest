@@ -152,8 +152,8 @@ V3.0 Changes:
 
   * Planted Magic Beans, triggered Ice Traps, collected Gold Rupees, and completed Silver Rupee rooms
 
-  * Opened Mido's Green Rupee chest and the Haunted Wasteland Purple Rupee chest; the Counts menu shows these
-    beside the Gold Rupee and completed Silver Rupee room totals as colored rupee icons
+  * Opened Mido's Green Rupee chest and the Haunted Wasteland Purple Rupee chest; the Areas menu shows these
+    in a rightmost binary-status column on their corresponding regional rows
 
   * Defeated Iron Knuckles, White Wolfos, Lizalfos/Dinolfos, Gibdos, Morpha tentacles, Stalfos,
     Dead Hands, and Flare Dancers
@@ -208,7 +208,11 @@ V3.0 Changes:
     no-completion-skull/no-reward-icon behavior
 
 * Count-bearing message control codes now delegate through the Bingo metric API, keeping pickup-message and
-  pause-menu totals consistent.
+  pause-menu totals consistent. Token pickup messages include the pending location flag that vanilla records
+  after the message closes.
+
+* MQ Ice Cavern White Wolfos counts recover from persistent room-clear flags when the actor's zero-health frame
+  is not observed.
 
 * Extended the existing fixed-size V3 count record through its reserved eight-byte tail. Existing V3
   records remain valid, while new binary objectives and unique Cow milk awards persist across saves.

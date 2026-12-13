@@ -28,6 +28,139 @@ static bean_flag_t bean_flags[] = {
     // clang-format on
 };
 
+typedef enum {
+    HS_FISHING = 0x02,
+} high_scores_t;
+
+typedef enum {
+    HP_SOURCE_CHEST,
+    HP_SOURCE_COLLECT,
+    HP_SOURCE_HIGH_SCORE,
+    HP_SOURCE_EVENT_CHECK,
+    HP_SOURCE_ITEM_GET,
+    HP_SOURCE_INFO_TABLE,
+} hp_source_t;
+
+typedef struct {
+    uint8_t source;
+    uint8_t index;
+    uint16_t flag;
+} hp_check_t;
+
+#define HP_CHEST(scene, flag) { HP_SOURCE_CHEST, SCENE_##scene, flag }
+#define HP_COLLECT(scene, flag) { HP_SOURCE_COLLECT, SCENE_##scene, flag }
+#define HP_HIGH_SCORE(score, flag) { HP_SOURCE_HIGH_SCORE, HS_##score, flag }
+#define HP_EVENT_CHECK(flag) { HP_SOURCE_EVENT_CHECK, 0, flag }
+#define HP_ITEM_GET(flag) { HP_SOURCE_ITEM_GET, 0, flag }
+#define HP_INFO_TABLE(flag) { HP_SOURCE_INFO_TABLE, 0, flag }
+
+static const hp_check_t wasteland_hp_checks[] = {
+    HP_COLLECT(DESERT_COLOSSUS, 0x0D),
+};
+
+static const hp_check_t fortress_hp_checks[] = {
+    HP_CHEST(GERUDOS_FORTRESS, 0x00),
+    HP_INFO_TABLE(0x190),
+    HP_COLLECT(GERUDOS_FORTRESS, 0x01),
+};
+
+static const hp_check_t gerudo_valley_hp_checks[] = {
+    HP_COLLECT(GERUDO_VALLEY, 0x02),
+    HP_COLLECT(GERUDO_VALLEY, 0x01),
+};
+
+static const hp_check_t lake_hylia_hp_checks[] = {
+    HP_HIGH_SCORE(FISHING, 0x400),
+    HP_ITEM_GET(0x10),
+    HP_COLLECT(LAKE_HYLIA, 0x1E),
+};
+
+static const hp_check_t lon_lon_ranch_hp_checks[] = {
+    HP_COLLECT(RANCH_HOUSE_SILO, 0x01),
+};
+
+static const hp_check_t market_hp_checks[] = {
+    HP_ITEM_GET(0x12),
+    HP_INFO_TABLE(0x191),
+    HP_CHEST(TREASURE_BOX_SHOP, 0x0A),
+};
+
+static const hp_check_t hyrule_field_hp_checks[] = {
+    HP_COLLECT(GROTTOS, 0x01),
+    HP_ITEM_GET(0x0B),
+};
+
+static const hp_check_t death_mountain_hp_checks[] = {
+    HP_COLLECT(DEATH_MOUNTAIN_TRAIL, 0x1E),
+    HP_COLLECT(DEATH_MOUNTAIN_CRATER, 0x08),
+    HP_COLLECT(DEATH_MOUNTAIN_CRATER, 0x02),
+    HP_COLLECT(GORON_CITY, 0x1F),
+};
+
+static const hp_check_t kakariko_hp_checks[] = {
+    HP_COLLECT(IMPAS_HOUSE, 0x01),
+    HP_COLLECT(DAMPES_GRAVE_WINDMILL, 0x01),
+    HP_ITEM_GET(0x15),
+    HP_EVENT_CHECK(0xDE),
+    HP_CHEST(REDEAD_GRAVE, 0x00),
+    HP_COLLECT(GRAVEYARD, 0x04),
+    HP_ITEM_GET(0x1C),
+    HP_COLLECT(DAMPES_GRAVE_WINDMILL, 0x07),
+};
+
+static const hp_check_t lost_woods_hp_checks[] = {
+    HP_ITEM_GET(0x17),
+    HP_ITEM_GET(0x16),
+};
+
+static const hp_check_t zora_hp_checks[] = {
+    HP_EVENT_CHECK(0xD6),
+    HP_EVENT_CHECK(0xD0),
+    HP_COLLECT(ZORAS_RIVER, 0x04),
+    HP_COLLECT(ZORAS_RIVER, 0x0B),
+    HP_CHEST(ZORAS_DOMAIN, 0x00),
+    HP_COLLECT(ZORAS_FOUNTAIN, 0x01),
+    HP_COLLECT(ZORAS_FOUNTAIN, 0x14),
+};
+
+#undef HP_CHEST
+#undef HP_COLLECT
+#undef HP_HIGH_SCORE
+#undef HP_EVENT_CHECK
+#undef HP_ITEM_GET
+#undef HP_INFO_TABLE
+
+typedef struct {
+    gs_flags_index_t gs_flags_index;
+    uint8_t child_token_mask;
+    uint8_t adult_token_mask;
+    const hp_check_t* hp_checks;
+    uint8_t hp_check_count;
+} area_count_entry_t;
+
+#define AREA_COUNTS(area, child_mask, adult_mask, hp_checks) \
+    [AREA_##area] = { GS_FLAGS_##area, child_mask, adult_mask, hp_checks, array_size(hp_checks) }
+#define AREA_COUNTS_WITHOUT_HPS(area, child_mask, adult_mask) \
+    [AREA_##area] = { GS_FLAGS_##area, child_mask, adult_mask, 0, 0 }
+
+static const area_count_entry_t area_counts[AREA_COUNT] = {
+    AREA_COUNTS(WASTELAND, 0x01, 0x0E, wasteland_hp_checks),
+    AREA_COUNTS(FORTRESS, 0x00, 0x03, fortress_hp_checks),
+    AREA_COUNTS(GERUDO_VALLEY, 0x03, 0x0C, gerudo_valley_hp_checks),
+    AREA_COUNTS(LAKE_HYLIA, 0x07, 0x18, lake_hylia_hp_checks),
+    AREA_COUNTS(LON_LON_RANCH, 0x0F, 0x00, lon_lon_ranch_hp_checks),
+    AREA_COUNTS(MARKET, 0x06, 0x01, market_hp_checks),
+    AREA_COUNTS(HYRULE_FIELD, 0x03, 0x00, hyrule_field_hp_checks),
+    AREA_COUNTS(DEATH_MOUNTAIN, 0x07, 0xF8, death_mountain_hp_checks),
+    AREA_COUNTS(KAKARIKO, 0xBF, 0x40, kakariko_hp_checks),
+    AREA_COUNTS(LOST_WOODS, 0x03, 0x0C, lost_woods_hp_checks),
+    AREA_COUNTS_WITHOUT_HPS(KOKIRI_FOREST, 0x03, 0x04),
+    AREA_COUNTS(ZORA, 0x0F, 0xF0, zora_hp_checks),
+};
+
+#undef AREA_COUNTS
+#undef AREA_COUNTS_WITHOUT_HPS
+
 // gs_flags at 8011B46C
 #define GET_GS_FLAGS(gs_flags_index)                                                     \
     ((z64_file.gs_flags[(gs_flags_index) >> 2] & gGsFlagsMasks[(gs_flags_index) & 3]) >> \
@@ -119,6 +252,106 @@ bool count_item_get_set(uint8_t flag) {
     return z64_file.item_get_inf[flag >> 4] & (1 << (flag & 0xF));
 }
 
+static bool has_hp_check(const hp_check_t* check) {
+    switch (check->source) {
+        case HP_SOURCE_CHEST:
+            return count_scene_chest_opened(check->index, check->flag);
+        case HP_SOURCE_COLLECT:
+            return count_scene_collect_set(check->index, check->flag);
+        case HP_SOURCE_HIGH_SCORE:
+            return z64_file.high_scores[check->index] & check->flag;
+        case HP_SOURCE_EVENT_CHECK:
+            return count_event_check_set(check->flag);
+        case HP_SOURCE_ITEM_GET:
+            return count_item_get_set(check->flag);
+        case HP_SOURCE_INFO_TABLE:
+            return z64_file.inf_table[check->flag >> 4] & (1 << (check->flag & 0xF));
+        default:
+            return false;
+    }
+}
+
+uint8_t get_area_count(uint8_t area_index, uint8_t count_index) {
+    if (area_index >= AREA_COUNT) {
+        return 0xFF;
+    }
+
+    const area_count_entry_t* area = &area_counts[area_index];
+    switch (count_index) {
+        case ACOUNT_TOKEN:
+            return get_tokens(area->gs_flags_index);
+        case ACOUNT_HEART_PIECE: {
+            uint8_t count = 0;
+            for (uint8_t i = 0; i < area->hp_check_count; i++) {
+                count += has_hp_check(&area->hp_checks[i]);
+            }
+            return count;
+        }
+        case ACOUNT_CHILD_TOKEN:
+            return get_tokens_with_mask(area->gs_flags_index, area->child_token_mask);
+        case ACOUNT_ADULT_TOKEN:
+            return get_tokens_with_mask(area->gs_flags_index, area->adult_token_mask);
+        default:
+            return 0xFF;
+    }
+}
+
+bool area_count_available(uint8_t area_index, uint8_t count_index) {
+    if (area_index >= AREA_COUNT) {
+        return false;
+    }
+    if (count_index == ACOUNT_HEART_PIECE) {
+        return area_counts[area_index].hp_check_count > 0;
+    }
+    return count_index == ACOUNT_TOKEN || count_index == ACOUNT_CHILD_TOKEN || count_index == ACOUNT_ADULT_TOKEN;
+}
+
+uint8_t get_current_area_index(void) {
+    switch (z64_game.scene_index) {
+        case SCENE_DESERT_COLOSSUS:
+        case SCENE_HAUNTED_WASTELAND:
+            return AREA_WASTELAND;
+        case SCENE_GERUDOS_FORTRESS:
+            return AREA_FORTRESS;
+        case SCENE_GERUDO_VALLEY:
+            return AREA_GERUDO_VALLEY;
+        case SCENE_LAKE_HYLIA:
+        case SCENE_LAKESIDE_LABORATORY:
+        case SCENE_FISHING_POND:
+            return AREA_LAKE_HYLIA;
+        case SCENE_RANCH_HOUSE_SILO:
+            return AREA_LON_LON_RANCH;
+        case SCENE_DOG_LADY_HOUSE:
+        case SCENE_SHOOTING_GALLERY:
+        case SCENE_BOMBCHU_BOWLING_ALLEY:
+        case SCENE_TREASURE_BOX_SHOP:
+            return AREA_MARKET;
+        case SCENE_GROTTOS:
+            return AREA_HYRULE_FIELD;
+        case SCENE_DEATH_MOUNTAIN_TRAIL:
+        case SCENE_DEATH_MOUNTAIN_CRATER:
+        case SCENE_GORON_CITY:
+            return AREA_DEATH_MOUNTAIN;
+        case SCENE_IMPAS_HOUSE:
+        case SCENE_REDEAD_GRAVE:
+        case SCENE_DAMPES_GRAVE_WINDMILL:
+        case SCENE_HOUSE_OF_SKULLTULA:
+        case SCENE_KAKARIKO_VILLAGE:
+        case SCENE_GRAVEYARD:
+            return AREA_KAKARIKO;
+        case SCENE_LOST_WOODS:
+            return AREA_LOST_WOODS;
+        case SCENE_KOKIRI_FOREST:
+            return AREA_KOKIRI_FOREST;
+        case SCENE_ZORAS_RIVER:
+        case SCENE_ZORAS_DOMAIN:
+        case SCENE_ZORAS_FOUNTAIN:
+            return AREA_ZORA;
+        default:
+            return 0xFF;
+    }
+}
+
 uint8_t count_completed_objectives(uint8_t first, uint8_t count) {
     uint8_t completed = 0;
 
@@ -141,22 +374,25 @@ uint8_t get_carpenters_freed(uint16_t event_flags) {
     return count;
 }
 
+static const uint8_t trial_beam_flags[] = { 0xBF, 0xBE, 0xAD, 0xBB, 0xBC, 0xBD };
+
 uint8_t get_trial_beams_cleared(const uint16_t* event_chk_inf) {
-    static const uint8_t trial_flags[] = { 0xBC, 0xBF, 0xBE, 0xBD, 0xAD, 0xBB };
     uint8_t count = 0;
 
-    for (int i = 0; i < array_size(trial_flags); i++) {
-        uint8_t flag = trial_flags[i];
+    for (int i = 0; i < array_size(trial_beam_flags); i++) {
+        uint8_t flag = trial_beam_flags[i];
         count += !!(event_chk_inf[flag >> 4] & (1 << (flag & 0xF)));
     }
 
     return count;
 }
 
-bool get_trial_beam_cleared(trial_t trial) {
-    static const uint8_t trial_flags[] = { 0xBC, 0xBF, 0xBE, 0xBD, 0xAD, 0xBB };
-
-    return trial < TRIAL_COUNT && count_event_check_set(trial_flags[trial]);
+bool get_trial_beam_cleared(const uint16_t* event_chk_inf, trial_t trial) {
+    if (trial >= TRIAL_COUNT) {
+        return false;
+    }
+    uint8_t flag = trial_beam_flags[trial];
+    return event_chk_inf[flag >> 4] & (1 << (flag & 0xF));
 }
 
 static uint8_t get_fire_gorons_freed(void) {
@@ -240,6 +476,9 @@ uint8_t get_global_count(uint8_t count_index) {
                    (z64_file.items[Z64_SLOT_BOTTLE_2] != Z64_ITEM_NULL) +
                    (z64_file.items[Z64_SLOT_BOTTLE_3] != Z64_ITEM_NULL) +
                    (z64_file.items[Z64_SLOT_BOTTLE_4] != Z64_ITEM_NULL);
+        }
+        case GCOUNT_MAGIC_BEAN: {
+            return z64_file.ammo[Z64_SLOT_BEANS];
         }
         case GCOUNT_CARPENTER: {
             return get_carpenters_freed(z64_file.event_chk_inf[9]);

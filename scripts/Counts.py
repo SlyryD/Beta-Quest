@@ -46,6 +46,8 @@ class AreaCount(IntEnum):
     # Quest
     TOKEN = 0x00
     HEART_PIECE = 0x01
+    CHILD_TOKEN = 0x02
+    ADULT_TOKEN = 0x03
 
 
 # GlobalCounts are counted globally
@@ -68,6 +70,7 @@ class GlobalCount(IntEnum):
     ELEMENTAL_ARROW = 0x30
     FAIRY_SPELL = 0x31
     BOTTLE_SLOT = 0x32
+    MAGIC_BEAN = 0x33
     # Flags
     CARPENTER = 0x40
     # Items not present in menu (count stored in save context)

@@ -178,12 +178,14 @@ def yellow(text: str, reset: Literal[MessageColor.WHITE] | None = MessageColor.W
     return colored(text, MessageColor.YELLOW, reset)
 
 
-def dungeon_count(dungeon: Dungeon, count: DungeonCount) -> str:
-    return colored(f"\xF1{dungeon:c}{count:c}", MessageColor.RED)
+def dungeon_count(dungeon: Dungeon, count: DungeonCount, include_pending: bool = False) -> str:
+    count_byte = count | (0x80 if include_pending else 0)
+    return colored(f"\xF1{dungeon:c}{count_byte:c}", MessageColor.RED)
 
 
-def area_count(area: Area, count: AreaCount) -> str:
-    return colored(f"\xF4{area:c}{count:c}", MessageColor.RED)
+def area_count(area: Area, count: AreaCount, include_pending: bool = False) -> str:
+    count_byte = count | (0x80 if include_pending else 0)
+    return colored(f"\xF4{area:c}{count_byte:c}", MessageColor.RED)
 
 
 def global_count(count: GlobalCount) -> str:
@@ -298,7 +300,7 @@ ITEM_MESSAGES: list[tuple[int, str]] = [
         f"\x13\x10You got a {red('Magic Bean')}!\x01"
         f"Find a suitable spot for a garden\x01"
         f"and plant it.\x01"
-        f"That's {global_count(GlobalCount.BEANS_PLANTED)} magic bean(s)!",
+        f"That's {global_count(GlobalCount.MAGIC_BEAN)} magic bean(s)!",
     ),
     (
         0x004A,
@@ -629,7 +631,7 @@ LOCATION_COUNT_MESSAGES: list[tuple[int, str]] = [
         (
             0x9101 + dungeon,
             f"You got a {red('Gold Skulltula Token')}!\x01"
-            f"That's {dungeon_count(dungeon, DungeonCount.TOKEN)} token(s)\x01"
+            f"That's {dungeon_count(dungeon, DungeonCount.TOKEN, include_pending=True)} token(s)\x01"
             f"for {colored(name, color)}.\x01"
             f"That's {global_count(GlobalCount.TOKEN)} token(s) total!",
         )
@@ -639,7 +641,7 @@ LOCATION_COUNT_MESSAGES: list[tuple[int, str]] = [
         (
             0x910B + area,
             f"You got a {red('Gold Skulltula Token')}!\x01"
-            f"That's {area_count(area, AreaCount.TOKEN)} token(s)\x01"
+            f"That's {area_count(area, AreaCount.TOKEN, include_pending=True)} token(s)\x01"
             f"for {colored(name, color)}.\x01"
             f"That's {global_count(GlobalCount.TOKEN)} token(s) total!",
         )

@@ -136,6 +136,18 @@ void pause_menu_draw_ammo_digits(z64_disp_buf_t* db, uint8_t value, int ones_lef
     sprite_draw(db, &item_digit_sprite, 0, ones_left, top, 8, 8);
 }
 
+void pause_menu_draw_loaded_ammo_digits(z64_disp_buf_t* db, uint8_t value, int ones_left, int top,
+                                        uint8_t red, uint8_t green, uint8_t blue) {
+    gDPPipeSync(db->p++);
+    gDPSetCombineMode(db->p++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+    gDPSetPrimColor(db->p++, 0, 0, red, green, blue, PAUSE_MENU_ACTIVE_ALPHA);
+
+    if (value >= 10) {
+        sprite_draw(db, &item_digit_sprite, (value / 10) % 10, ones_left - 6, top, 8, 8);
+    }
+    sprite_draw(db, &item_digit_sprite, value % 10, ones_left, top, 8, 8);
+}
+
 static void set_sprite_color(z64_disp_buf_t* db, bool active, uint8_t red, uint8_t green, uint8_t blue) {
     gDPPipeSync(db->p++);
     gDPSetCombineMode(db->p++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);

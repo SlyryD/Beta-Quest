@@ -12,7 +12,7 @@
 #define ACTOR_EN_RD 0x0090
 #define ACTOR_EN_FD 0x0099
 #define ACTOR_EN_DH 0x00A4
-#define ACTOR_EN_COW 0x00D5
+#define ACTOR_EN_COW 0x01C6
 #define ACTOR_EN_BA 0x00DE
 #define ACTOR_EN_IK 0x0113
 #define ACTOR_EN_SKJ 0x0115
@@ -52,6 +52,7 @@ typedef struct {
     uint8_t type;
     uint8_t scene;
     int8_t room;
+    uint8_t complete_on_room_clear;
     int16_t x;
     int16_t y;
     int16_t z;
@@ -75,7 +76,9 @@ static const boss_entry_t bosses[] = {
 };
 
 #define ENCOUNTER(id, type, scene, room, x, y, z) \
-    { ENEMY_ENCOUNTER_BASE + id, ENEMY_##type, SCENE_##scene, room, x, y, z }
+    { ENEMY_ENCOUNTER_BASE + id, ENEMY_##type, SCENE_##scene, room, false, x, y, z }
+#define ROOM_CLEAR_ENCOUNTER(id, type, scene, room, x, y, z) \
+    { ENEMY_ENCOUNTER_BASE + id, ENEMY_##type, SCENE_##scene, room, true, x, y, z }
 
 static enemy_encounter_t vanilla_enemy_encounters[] = {
     ENCOUNTER(0, IRON_KNUCKLE, SPIRIT_TEMPLE, 10, -1250, 1003, 1476),
@@ -139,9 +142,9 @@ static enemy_encounter_t mq_enemy_encounters[] = {
     ENCOUNTER(11, IRON_KNUCKLE, CUTSCENE_MAP, 0, -173, 0, 100),
     ENCOUNTER(12, IRON_KNUCKLE, CUTSCENE_MAP, 0, 173, 0, 100),
     ENCOUNTER(13, IRON_KNUCKLE, CUTSCENE_MAP, 0, 0, 0, -200),
-    ENCOUNTER(14, WHITE_WOLFOS, ICE_CAVERN, 3, 271, 0, -401),
-    ENCOUNTER(15, WHITE_WOLFOS, ICE_CAVERN, 5, -1564, 41, -957),
-    ENCOUNTER(16, WHITE_WOLFOS, ICE_CAVERN, 5, -1156, 61, -683),
+    ROOM_CLEAR_ENCOUNTER(14, WHITE_WOLFOS, ICE_CAVERN, 3, 271, 0, -401),
+    ROOM_CLEAR_ENCOUNTER(15, WHITE_WOLFOS, ICE_CAVERN, 5, -1564, 41, -957),
+    ROOM_CLEAR_ENCOUNTER(16, WHITE_WOLFOS, ICE_CAVERN, 5, -1156, 61, -683),
     ENCOUNTER(17, LIZALFOS, DODONGOS_CAVERN, 3, 3969, 100, -2161),
     ENCOUNTER(18, LIZALFOS, DODONGOS_CAVERN, 3, 2829, 100, -1961),
     ENCOUNTER(19, LIZALFOS, DODONGOS_CAVERN, 3, 4261, 531, -1055),
@@ -770,6 +773,20 @@ static void track_enemy_deaths() {
     }
 }
 
+static void track_room_clear_enemy_encounters(uint32_t clear) {
+    int count;
+    enemy_encounter_t* encounters = get_enemy_encounters(&count);
+
+    for (int i = 0; i < count; i++) {
+        enemy_encounter_t* encounter = &encounters[i];
+
+        if (encounter->complete_on_room_clear && encounter->scene == z64_game.scene_index && encounter->room >= 0 &&
+            encounter->room < ROOM_CLEAR_FLAG_COUNT && (clear & (1u << encounter->room))) {
+            complete_enemy_encounter(encounter);
+        }
+    }
+}
+
 static void commit_pending_enemy_encounters(uint32_t switches, uint32_t clear) {
     int count;
     uint32_t room_clear = (z64_game.room_index >= 0 && z64_game.room_index < ROOM_CLEAR_FLAG_COUNT)
@@ -814,6 +831,7 @@ void count_tracker_update() {
 
     track_silver_rooms(switches);
     track_enemy_deaths();
+    track_room_clear_enemy_encounters(clear);
     track_nabooru_iron_knuckle();
     track_boss_clears(clear);
     track_dungeon_event_flags();

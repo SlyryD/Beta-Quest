@@ -38,6 +38,8 @@ static bool decode_dungeon_count(z64_message_ctxt_t* msgCtx, z64_font_t* pFont, 
                                  uint32_t* pCharTexIdx) {
     uint8_t dungeon_index = msgRaw[++(msgCtx->msg_buf_pos)];
     uint8_t count_index = msgRaw[++(msgCtx->msg_buf_pos)];
+    bool include_pending = count_index & 0x80;
+    count_index &= 0x7F;
 
     if (dungeon_index == 0xFF) {
         dungeon_index = z64_file.minimap_index;
@@ -46,6 +48,9 @@ static bool decode_dungeon_count(z64_message_ctxt_t* msgCtx, z64_font_t* pFont, 
     uint16_t count = bingo_get_dungeon_count(dungeon_index, count_index);
     if (count == UINT16_MAX) {
         return false;
+    }
+    if (include_pending) {
+        count++;
     }
 
     Message_AddInteger(msgCtx, pFont, pDecodedBufPos, pCharTexIdx, count);
@@ -57,6 +62,8 @@ static bool decode_area_count(z64_message_ctxt_t* msgCtx, z64_font_t* pFont, cha
                               uint32_t* pCharTexIdx) {
     uint8_t area_index = msgRaw[++(msgCtx->msg_buf_pos)];
     uint8_t count_index = msgRaw[++(msgCtx->msg_buf_pos)];
+    bool include_pending = count_index & 0x80;
+    count_index &= 0x7F;
 
     if (area_index == 0xFF) {
         area_index = bingo_get_current_area_index();
@@ -66,6 +73,9 @@ static bool decode_area_count(z64_message_ctxt_t* msgCtx, z64_font_t* pFont, cha
 
     if (count == UINT16_MAX) {
         return false;
+    }
+    if (include_pending) {
+        count++;
     }
 
     Message_AddInteger(msgCtx, pFont, pDecodedBufPos, pCharTexIdx, count);

@@ -523,7 +523,7 @@ bingo_progress_t bingo_get_goal_progress(bingo_goal_t goal) {
         case BINGO_GOAL_WATER_TEMPLE_BOSS_KEY:
             return progress_bool(dungeon_item_owned(SCENE_WATER_TEMPLE, DUNGEON_ITEM_BOSS_KEY));
         case BINGO_GOAL_ALL_4_CHILD_SKULLTULAS_IN_ZORA_S_DOMAIN_AREA:
-            return progress_at_least(get_tokens_with_mask(GS_FLAGS_ZORA, 0x0F), 4);
+            return progress_at_least(bingo_get_area_count(AREA_ZORA, ACOUNT_CHILD_TOKEN), 4);
         case BINGO_GOAL_GOLDEN_RUPEE_CHEST_IN_FIRE_TEMPLE:
             return progress_bool(count_objective_is_complete(OBJECTIVE_FIRE_GOLD_RUPEE));
         case BINGO_GOAL_TWO_FAIRY_SPELLS:
@@ -603,7 +603,7 @@ bingo_progress_t bingo_get_goal_progress(bingo_goal_t goal) {
         case BINGO_GOAL_PRELUDE_OF_LIGHT:
             return progress_bool(z64_file.prelude_of_light);
         case BINGO_GOAL_ALL_4_ADULT_SKULLTULAS_IN_ZORA_S_DOMAIN_AREA:
-            return progress_at_least(get_tokens_with_mask(GS_FLAGS_ZORA, 0xF0), 4);
+            return progress_at_least(bingo_get_area_count(AREA_ZORA, ACOUNT_ADULT_TOKEN), 4);
         case BINGO_GOAL_DEFEAT_4_DIFFERENT_IRON_KNUCKLES:
             return progress_at_least(get_global_count(GCOUNT_IRON_KNUCKLE), 4);
         case BINGO_GOAL_N_6_ZORA_S_DOMAIN_AREA_SKULLTULAS:
