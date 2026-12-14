@@ -4,6 +4,7 @@
 #include "count_tracker.h"
 #include "counts.h"
 #include "dungeon_info.h"
+#include "mq.h"
 #include "save.h"
 #include "z64.h"
 
@@ -129,6 +130,20 @@ static bingo_progress_t equipment_set_progress(equipment_set_t sets) {
 
 static bingo_progress_t trial_progress(trial_t trial) {
     return progress_bool(trial < TRIAL_COUNT && count_objective_is_complete(OBJECTIVE_TRIAL_LIGHT_END + trial));
+}
+
+static bingo_progress_t spirit_bombchu_chest_progress(void) {
+    static const uint8_t mq_chest_flags[] = { 0x19, 0x1A, 0x1F };
+
+    if (!mq_is_enabled()) {
+        return progress_bool(count_objective_is_complete(OBJECTIVE_SPIRIT_BOMBCHU_CHEST));
+    }
+
+    uint8_t current = 0;
+    for (uint8_t i = 0; i < sizeof(mq_chest_flags); i++) {
+        current += count_scene_chest_opened(SCENE_SPIRIT_TEMPLE, mq_chest_flags[i]);
+    }
+    return progress_at_least(current, sizeof(mq_chest_flags));
 }
 
 uint16_t bingo_get_global_count(global_count_t count_index) {
@@ -383,7 +398,7 @@ bingo_progress_t bingo_get_goal_progress(bingo_goal_t goal) {
         case BINGO_GOAL_DEFEAT_ALL_LIZALFOS_IN_DODONGO_S_CAVERN:
             return progress_bool(count_objective_is_complete(OBJECTIVE_DODONGO_LIZALFOS));
         case BINGO_GOAL_GET_BOMBCHU_CHEST_IN_SPIRIT_TEMPLE:
-            return progress_bool(count_objective_is_complete(OBJECTIVE_SPIRIT_BOMBCHU_CHEST));
+            return spirit_bombchu_chest_progress();
         case BINGO_GOAL_MAP_COMPASS_IN_SHADOW_TEMPLE:
             return progress_at_least(map_and_compass_count(SCENE_SHADOW_TEMPLE), 2);
         case BINGO_GOAL_CLEAR_4_SILVER_RUPEE_ROOMS:
@@ -767,7 +782,7 @@ bingo_progress_t bingo_get_goal_progress(bingo_goal_t goal) {
         case BINGO_GOAL_GET_TO_THE_END_OF_SHADOW_TRIAL:
             return trial_progress(TRIAL_SHADOW);
         case BINGO_GOAL_BOTH_RUSTY_SWITCHES_IN_SPIRIT_TEMPLE:
-            return progress_at_least(count_tracker_get_spirit_rusty_switch_count(), z64_file.master_quest ? 4 : 2);
+            return progress_at_least(count_tracker_get_spirit_rusty_switch_count(), mq_is_enabled() ? 4 : 2);
         case BINGO_GOAL_ALL_5_SKULLTULAS_IN_WATER_TEMPLE:
             return progress_at_least(dungeon_tokens(SCENE_WATER_TEMPLE), 5);
         case BINGO_GOAL_N_30_DIFFERENT_SKULLTULAS:

@@ -51,6 +51,8 @@ test:
 	python3 scripts/generate_bingo_catalog.py --check
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror tests/count_save_test.c c/memory.c -o $(OUTDIR)/count_save_test
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror tests/memory_test.c c/memory.c -o $(OUTDIR)/memory_test
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -I/opt/n64/mips64/n64-sysroot/usr/include \
+		tests/mq_test.c -o $(OUTDIR)/mq_test
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror tests/count_tracker_test.c -o $(OUTDIR)/count_tracker_test
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Wno-sign-compare -Wno-type-limits \
 		-D_GNU_SOURCE -ffunction-sections -fdata-sections -I/opt/n64/mips64/n64-sysroot/usr/include \
@@ -63,6 +65,7 @@ test:
 		tests/pause_menu_test.c c/pause_menu.c -Wl,--gc-sections -o $(OUTDIR)/pause_menu_test
 	$(OUTDIR)/count_save_test
 	$(OUTDIR)/memory_test
+	$(OUTDIR)/mq_test
 	$(OUTDIR)/count_tracker_test
 	$(OUTDIR)/counts_test
 	$(OUTDIR)/bingo_test

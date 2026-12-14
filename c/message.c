@@ -49,7 +49,7 @@ static bool decode_dungeon_count(z64_message_ctxt_t* msgCtx, z64_font_t* pFont, 
     if (count == UINT16_MAX) {
         return false;
     }
-    if (include_pending) {
+    if (include_pending && count_index != DCOUNT_HEART_PIECE) {
         count++;
     }
 
@@ -74,7 +74,8 @@ static bool decode_area_count(z64_message_ctxt_t* msgCtx, z64_font_t* pFont, cha
     if (count == UINT16_MAX) {
         return false;
     }
-    if (include_pending) {
+    if (include_pending &&
+        (count_index != ACOUNT_HEART_PIECE || area_heart_piece_needs_pending(area_index))) {
         count++;
     }
 

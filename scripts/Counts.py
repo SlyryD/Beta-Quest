@@ -71,6 +71,7 @@ class GlobalCount(IntEnum):
     FAIRY_SPELL = 0x31
     BOTTLE_SLOT = 0x32
     MAGIC_BEAN = 0x33
+    MAGIC_BEANS_OBTAINED = 0x34
     # Flags
     CARPENTER = 0x40
     # Items not present in menu (count stored in save context)

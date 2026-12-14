@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "counts.h"
+#include "mq.h"
 #include "save.h"
 #include "z64.h"
 
@@ -30,6 +31,8 @@
 #define DUNGEON_COMPLETION_BASE 24
 #define ENEMY_ENCOUNTER_BASE 32
 #define GANONDORF_ENCOUNTER_ID (COUNT_ENCOUNTER_CAPACITY - 1)
+#define SCENE_LOAD_START 0x14
+#define GANONDORF_VICTORY_ENTRANCE 0x043F
 #define NABOORU_KNUCKLE_CLEAR_FLAG (1 << 1)
 #define BIG_OCTO_CLEAR_FLAG (1 << 6)
 #define DARK_LINK_CLEAR_FLAG (1 << 13)
@@ -280,7 +283,7 @@ typedef char
                                           : -1];
 
 static const silver_room_t* get_silver_rooms(int* count) {
-    if (z64_file.master_quest == 1) {
+    if (mq_is_enabled()) {
         *count = sizeof(mq_silver_rooms) / sizeof(mq_silver_rooms[0]);
         return mq_silver_rooms;
     }
@@ -400,10 +403,11 @@ static void track_boss_clears(uint32_t clear_flags) {
         if (z64_game.scene_index == boss->boss_scene && (clear_flags & boss->clear_flag)) {
             count_encounter_complete(BOSS_ENCOUNTER_BASE + i);
         }
+    }
 
-        if (z64_game.scene_index == SCENE_GANONDORF && z64_game.scene_load_flag != 0) {
-            count_encounter_complete(GANONDORF_ENCOUNTER_ID);
-        }
+    if (z64_game.scene_index == SCENE_GANONDORF && z64_game.scene_load_flag == SCENE_LOAD_START &&
+        z64_game.entrance_index == GANONDORF_VICTORY_ENTRANCE) {
+        count_encounter_complete(GANONDORF_ENCOUNTER_ID);
     }
 }
 
@@ -451,13 +455,13 @@ static void track_opened_chests(uint32_t opened_flags) {
             increment_saturating(&extended_savectx.trap_count);
         } else if (get_item_id == GI_RUPEE_GOLD) {
             increment_saturating(&extended_savectx.gold_rupee_count);
-            if (!z64_file.master_quest && z64_game.scene_index == SCENE_FIRE_TEMPLE) {
+            if (!mq_is_enabled() && z64_game.scene_index == SCENE_FIRE_TEMPLE) {
                 count_objective_complete(OBJECTIVE_FIRE_GOLD_RUPEE);
             }
         }
     }
 
-    if (z64_game.scene_index == SCENE_SPIRIT_TEMPLE && (opened_flags & 1)) {
+    if (!mq_is_enabled() && z64_game.scene_index == SCENE_SPIRIT_TEMPLE && (opened_flags & 1)) {
         count_objective_complete(OBJECTIVE_SPIRIT_BOMBCHU_CHEST);
     }
     if (sky_temple_active && opened_flags != 0) {
@@ -503,7 +507,7 @@ static void track_silver_rooms(uint32_t switches) {
 }
 
 static enemy_encounter_t* get_enemy_encounters(int* count) {
-    if (z64_file.master_quest == 1) {
+    if (mq_is_enabled()) {
         *count = sizeof(mq_enemy_encounters) / sizeof(mq_enemy_encounters[0]);
         return mq_enemy_encounters;
     }
@@ -618,7 +622,7 @@ static bool enemy_encounters_complete(const uint8_t* ids, uint8_t count) {
 bool count_tracker_is_dodongo_lizalfos_fight_complete(uint8_t fight) {
     static const uint8_t vanilla_dodongo_lizalfos[] = { 11, 12, 13, 14 };
     static const uint8_t mq_dodongo_lizalfos[] = { 17, 18, 19, 20 };
-    const uint8_t* ids = z64_file.master_quest ? mq_dodongo_lizalfos : vanilla_dodongo_lizalfos;
+    const uint8_t* ids = mq_is_enabled() ? mq_dodongo_lizalfos : vanilla_dodongo_lizalfos;
 
     return fight < 2 && enemy_encounters_complete(ids + fight * 2, 2);
 }
@@ -632,7 +636,7 @@ static void complete_objective_from_switch(uint8_t switch_flag, uint8_t objectiv
 static void track_trial_ends() {
     static const uint8_t vanilla_trial_end_flags[] = { 0x12, 0x09, 0x19, 0x0E, 0x1C, 0x1B };
     static const uint8_t mq_trial_end_flags[] = { 0x14, 0x01, 0x0E, 0x38, 0x02, 0x0B };
-    const uint8_t* flags = z64_file.master_quest ? mq_trial_end_flags : vanilla_trial_end_flags;
+    const uint8_t* flags = mq_is_enabled() ? mq_trial_end_flags : vanilla_trial_end_flags;
 
     for (trial_t trial = TRIAL_LIGHT; trial < TRIAL_COUNT; trial++) {
         complete_objective_from_switch(flags[trial], OBJECTIVE_TRIAL_LIGHT_END + trial);
@@ -659,7 +663,7 @@ static void track_dungeon_event_flags() {
             break;
         case SCENE_SPIRIT_TEMPLE:
             complete_objective_from_switch(0x04, OBJECTIVE_SPIRIT_PLATFORM);
-            if (z64_file.master_quest) {
+            if (mq_is_enabled()) {
                 complete_objective_from_switch(0x23, OBJECTIVE_SPIRIT_RUSTY_SWITCH_1);
                 complete_objective_from_switch(0x0D, OBJECTIVE_SPIRIT_RUSTY_SWITCH_2);
                 complete_objective_from_switch(0x3C, OBJECTIVE_SPIRIT_MQ_RUSTY_SWITCH_3);
@@ -679,7 +683,7 @@ uint8_t count_tracker_get_spirit_rusty_switch_count() {
     uint8_t count = count_objective_is_complete(OBJECTIVE_SPIRIT_RUSTY_SWITCH_1) +
                     count_objective_is_complete(OBJECTIVE_SPIRIT_RUSTY_SWITCH_2);
 
-    if (z64_file.master_quest) {
+    if (mq_is_enabled()) {
         count += count_objective_is_complete(OBJECTIVE_SPIRIT_MQ_RUSTY_SWITCH_3) +
                  count_objective_is_complete(OBJECTIVE_SPIRIT_MQ_RUSTY_SWITCH_4);
     }
@@ -689,7 +693,7 @@ uint8_t count_tracker_get_spirit_rusty_switch_count() {
 static void track_objective_progress() {
     static const uint8_t vanilla_fire_flare_dancers[] = { 39, 40 };
     static const uint8_t mq_fire_flare_dancers[] = { 81, 82 };
-    const uint8_t* flare_ids = z64_file.master_quest ? mq_fire_flare_dancers : vanilla_fire_flare_dancers;
+    const uint8_t* flare_ids = mq_is_enabled() ? mq_fire_flare_dancers : vanilla_fire_flare_dancers;
 
     if (count_tracker_is_dodongo_lizalfos_fight_complete(0) &&
         count_tracker_is_dodongo_lizalfos_fight_complete(1)) {

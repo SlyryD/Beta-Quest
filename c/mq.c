@@ -18,8 +18,8 @@ typedef char assert_mq_patch_run_size[sizeof(mq_patch_run_t) == 4 ? 1 : -1];
 
 uint32_t CFG_MASTER_QUEST;
 
-static int mq_enabled() {
-    CFG_MASTER_QUEST = z64_file.master_quest == 1;
+static int update_mq_config() {
+    CFG_MASTER_QUEST = mq_is_enabled();
     return CFG_MASTER_QUEST;
 }
 
@@ -41,7 +41,7 @@ static void apply_mq_runs(uint16_t first_run, uint16_t data_offset, uint16_t run
 }
 
 void* allocate_mq_scene_buffer(void* heap, uint32_t size) {
-    if (mq_enabled()) {
+    if (update_mq_config()) {
         size += MQ_SCENE_HEADROOM;
     }
     return game_state_alloc(heap, size);
@@ -50,7 +50,7 @@ void* allocate_mq_scene_buffer(void* heap, uint32_t size) {
 static void apply_mq_patches(uint8_t scene_id, int8_t room_id, uint8_t* segment) {
     uint32_t i;
 
-    if (!mq_enabled()) {
+    if (!update_mq_config()) {
         return;
     }
 
@@ -80,7 +80,7 @@ void load_mq_patched_overlay(uint32_t vrom_start, uint32_t vrom_end, void* vram_
     uint32_t i;
 
     overlay_load(vrom_start, vrom_end, vram_start, vram_end, loaded_ram);
-    if (!mq_enabled()) {
+    if (!update_mq_config()) {
         return;
     }
 

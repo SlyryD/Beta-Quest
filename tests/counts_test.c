@@ -64,5 +64,26 @@ int main() {
     assert(get_area_count(AREA_ZORA, ACOUNT_ADULT_TOKEN) == 4);
     assert(area_count_available(AREA_ZORA, ACOUNT_HEART_PIECE));
     assert(!area_count_available(AREA_KOKIRI_FOREST, ACOUNT_HEART_PIECE));
+
+    z64_game.scene_index = SCENE_LON_LON_RANCH;
+    assert(get_current_area_index() == AREA_LON_LON_RANCH);
+    z64_game.scene_index = SCENE_RANCH_HOUSE_SILO;
+    assert(get_current_area_index() == AREA_LON_LON_RANCH);
+
+    z64_game.scene_index = SCENE_GERUDOS_FORTRESS;
+    assert(!area_heart_piece_needs_pending(AREA_FORTRESS));
+    z64_game.scene_index = SCENE_LOST_WOODS;
+    assert(area_heart_piece_needs_pending(AREA_LOST_WOODS));
+    assert(!area_heart_piece_needs_pending(AREA_MARKET));
+    z64_game.scene_index = SCENE_DOG_LADY_HOUSE;
+    assert(area_heart_piece_needs_pending(AREA_MARKET));
+    z64_game.scene_index = SCENE_TREASURE_BOX_SHOP;
+    assert(!area_heart_piece_needs_pending(AREA_MARKET));
+    z64_game.scene_index = SCENE_BOMBCHU_BOWLING_ALLEY;
+    assert(!area_heart_piece_needs_pending(AREA_MARKET));
+
+    z64_file.ammo[Z64_SLOT_BEANS] = 4;
+    z64_file.scene_flags[SCENE_KOKIRI_FOREST].swch |= 1 << 0x09;
+    assert(get_magic_beans_obtained() == 5);
     return 0;
 }

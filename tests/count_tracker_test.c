@@ -56,11 +56,13 @@ typedef struct {
     uint16_t event_chk_inf[14];
     uint16_t item_get_inf[4];
 } tracker_file_t;
+typedef tracker_file_t z64_file_t;
 
 typedef struct {
     int16_t scene_index;
     int8_t room_index;
     int8_t scene_load_flag;
+    int16_t entrance_index;
     uint32_t swch_flags;
     uint32_t temp_swch_flags;
     uint32_t chest_flags;
@@ -71,6 +73,7 @@ typedef struct {
         z64_actor_t* first;
     } actor_list[12];
 } tracker_game_t;
+typedef tracker_game_t z64_game_t;
 
 static tracker_file_t z64_file;
 static tracker_game_t z64_game;
@@ -133,7 +136,7 @@ static void reset_tracker(int16_t scene, int8_t room, uint8_t master_quest) {
     test_completed_objectives = 0;
     memset(pending_enemy_encounters, 0, sizeof(pending_enemy_encounters));
     memset(pending_enemy_switches, 0, sizeof(pending_enemy_switches));
-    z64_file.master_quest = master_quest;
+    z64_file.master_quest = master_quest ? MQ_SAVE_FLAG : 0;
     z64_game.scene_index = scene;
     z64_game.room_index = room;
     previous_scene = -1;
@@ -209,7 +212,7 @@ static void test_silver_room_sets_match_each_quest() {
     }
     assert(ids_seen == 0xFFFF);
 
-    z64_file.master_quest = 1;
+    z64_file.master_quest = MQ_SAVE_FLAG;
     assert(count_tracker_get_silver_rooms_cleared() == 13);
     assert(get_silver_rooms(&room_count) == mq_silver_rooms);
     assert(room_count == 13);
@@ -363,7 +366,7 @@ static void test_cutscene_map_iron_knuckles_are_counted() {
 static void test_enemy_encounters_are_grouped_with_monotonic_ids() {
     for (uint8_t master_quest = 0; master_quest <= 1; master_quest++) {
         int count;
-        z64_file.master_quest = master_quest;
+        z64_file.master_quest = master_quest ? MQ_SAVE_FLAG : 0;
         enemy_encounter_t* encounters = get_enemy_encounters(&count);
 
         for (int i = 0; i < count; i++) {
@@ -498,6 +501,11 @@ static void test_variant_chest_objectives() {
     z64_game.chest_flags |= 1;
     count_tracker_update_chests();
     assert(count_objective_is_complete(OBJECTIVE_SPIRIT_BOMBCHU_CHEST));
+
+    reset_tracker(SCENE_SPIRIT_TEMPLE, 0, 1);
+    z64_game.chest_flags |= 1;
+    count_tracker_update_chests();
+    assert(!count_objective_is_complete(OBJECTIVE_SPIRIT_BOMBCHU_CHEST));
 }
 
 static void test_sky_temple_end_chest() {
@@ -569,11 +577,21 @@ static void test_boss_room_one_clears_are_persisted() {
     }
 }
 
-static void test_ganondorf_transition_persists_boss_clear() {
+static void test_only_ganondorf_victory_transition_persists_boss_clear() {
     reset_tracker(SCENE_GANONDORF, 0, 0);
     assert(!count_tracker_is_boss_cleared(SCENE_INSIDE_GANONS_CASTLE));
 
+    z64_game.scene_load_flag = -0x14;
+    z64_game.entrance_index = 0x041F;
+    count_tracker_update();
+    assert(!count_tracker_is_boss_cleared(SCENE_INSIDE_GANONS_CASTLE));
+
     z64_game.scene_load_flag = 0x14;
+    z64_game.entrance_index = 0x041F;
+    count_tracker_update();
+    assert(!count_tracker_is_boss_cleared(SCENE_INSIDE_GANONS_CASTLE));
+
+    z64_game.entrance_index = 0x043F;
     count_tracker_update();
 
     z64_game.scene_index = SCENE_GANONS_CASTLE_COLLAPSE;
@@ -697,7 +715,7 @@ int main() {
     test_sky_temple_end_chest();
     test_unique_cow_milk_awards();
     test_boss_room_one_clears_are_persisted();
-    test_ganondorf_transition_persists_boss_clear();
+    test_only_ganondorf_victory_transition_persists_boss_clear();
     test_blue_warp_flags_imply_completion_and_boss_clear();
     test_existing_spirit_reward_does_not_imply_completion();
     test_spirit_reward_transition_marks_completion();

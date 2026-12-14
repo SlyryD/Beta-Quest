@@ -5,6 +5,7 @@
 
 #include "../c/bingo.h"
 #include "../c/counts.h"
+#include "../c/mq.h"
 #include "../c/save.h"
 #include "../c/z64.h"
 
@@ -24,7 +25,7 @@ uint8_t get_global_count(uint8_t count_index) {
 }
 
 uint8_t get_fire_goron_total(void) {
-    return z64_file.master_quest ? 4 : 9;
+    return mq_is_enabled() ? 4 : 9;
 }
 
 uint8_t get_dungeon_count(uint8_t dungeon_index, uint8_t count_index) {
@@ -332,11 +333,29 @@ static void test_variant_rusty_switch_target(void) {
     bingo_progress_t vanilla = bingo_get_goal_progress(BINGO_GOAL_BOTH_RUSTY_SWITCHES_IN_SPIRIT_TEMPLE);
     assert(vanilla.target == 2 && vanilla.complete);
 
-    z64_file.master_quest = 1;
+    z64_file.master_quest = MQ_SAVE_FLAG;
     bingo_progress_t mq = bingo_get_goal_progress(BINGO_GOAL_BOTH_RUSTY_SWITCHES_IN_SPIRIT_TEMPLE);
     assert(mq.target == 4 && !mq.complete);
     rusty_switches = 4;
     assert(bingo_goal_is_complete(BINGO_GOAL_BOTH_RUSTY_SWITCHES_IN_SPIRIT_TEMPLE));
+}
+
+static void test_variant_spirit_bombchu_chests(void) {
+    objectives[OBJECTIVE_SPIRIT_BOMBCHU_CHEST] = true;
+    bingo_progress_t vanilla = bingo_get_goal_progress(BINGO_GOAL_GET_BOMBCHU_CHEST_IN_SPIRIT_TEMPLE);
+    assert(vanilla.current == 1 && vanilla.target == 1 && vanilla.complete);
+
+    z64_file.master_quest = MQ_SAVE_FLAG;
+    bingo_progress_t mq = bingo_get_goal_progress(BINGO_GOAL_GET_BOMBCHU_CHEST_IN_SPIRIT_TEMPLE);
+    assert(mq.current == 0 && mq.target == 3 && !mq.complete);
+
+    z64_file.scene_flags[SCENE_SPIRIT_TEMPLE].chest |= 1u << 0x19;
+    mq = bingo_get_goal_progress(BINGO_GOAL_GET_BOMBCHU_CHEST_IN_SPIRIT_TEMPLE);
+    assert(mq.current == 1 && !mq.complete);
+
+    z64_file.scene_flags[SCENE_SPIRIT_TEMPLE].chest |= (1u << 0x1A) | (1u << 0x1F);
+    mq = bingo_get_goal_progress(BINGO_GOAL_GET_BOMBCHU_CHEST_IN_SPIRIT_TEMPLE);
+    assert(mq.current == 3 && mq.target == 3 && mq.complete);
 }
 
 static void test_strength_colors_are_exact(void) {
@@ -387,6 +406,8 @@ int main(void) {
     test_current_key_aggregate_rolls_back();
     reset_state();
     test_variant_rusty_switch_target();
+    reset_state();
+    test_variant_spirit_bombchu_chests();
     reset_state();
     test_strength_colors_are_exact();
     return 0;

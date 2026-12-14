@@ -6,6 +6,7 @@
 #include "count_tracker.h"
 #include "counts.h"
 #include "gfx.h"
+#include "mq.h"
 #include "pause_menu.h"
 #include "save.h"
 #include "text.h"
@@ -57,7 +58,7 @@ static void draw_progress(uint8_t current, uint8_t target, int left, int top) {
 
 static int event_row_top(int start_top, int row_height, event_row_t row) {
     int visible_row = row;
-    if (z64_file.master_quest && row > EVENT_ROW_GOLD_CHEST) {
+    if (mq_is_enabled() && row > EVENT_ROW_GOLD_CHEST) {
         visible_row--;
     }
     return start_top + visible_row * row_height;
@@ -80,7 +81,7 @@ void draw_event_info(z64_disp_buf_t* db) {
     int bg_width = 264;
     int padding = 6;
     int row_height = 15;
-    int row_count = EVENT_ROW_COUNT - (z64_file.master_quest ? 1 : 0);
+    int row_count = EVENT_ROW_COUNT - (mq_is_enabled() ? 1 : 0);
     int bg_height = padding * 2 + row_count * row_height;
     int bg_top = (Z64_SCREEN_HEIGHT - bg_height) / 2;
     int label_left = bg_left + padding;
@@ -120,7 +121,7 @@ void draw_event_info(z64_disp_buf_t* db) {
     text_print("Flare Dancer", objective_left, top);
     draw_counted_skulls(db, indicator_left, top, bingo_get_global_count(GCOUNT_FLARE_DANCER), 2);
 
-    if (!z64_file.master_quest) {
+    if (!mq_is_enabled()) {
         top = event_row_top(start_top, row_height, EVENT_ROW_GOLD_CHEST);
         text_print("Gold Chest", objective_left, top);
         draw_status_sprite(db, &key_rupee_clock_sprite, 1, indicator_left, top + 1, 12,
@@ -153,7 +154,7 @@ void draw_event_info(z64_disp_buf_t* db) {
 
     top = event_row_top(start_top, row_height, EVENT_ROW_RUSTY_SWITCH);
     text_print("Rusty Switch", objective_left, top);
-    draw_progress(count_tracker_get_spirit_rusty_switch_count(), z64_file.master_quest ? 4 : 2,
+    draw_progress(count_tracker_get_spirit_rusty_switch_count(), mq_is_enabled() ? 4 : 2,
                   indicator_left, top);
 
     top = event_row_top(start_top, row_height, EVENT_ROW_TRIALS);

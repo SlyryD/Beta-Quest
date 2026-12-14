@@ -2,6 +2,7 @@
 
 #include "gfx.h"
 #include "memory.h"
+#include "mq.h"
 #include "save.h"
 #include "text.h"
 
@@ -100,6 +101,10 @@ static char const option_labels[2][4] = { "OFF", "ON" };
 
 typedef char assert_custom_option_offset[__builtin_offsetof(z64_sram_data_t, custom_options) == 0x0C ? 1 : -1];
 typedef char assert_sram_save_offset[__builtin_offsetof(z64_sram_data_t, primary_saves) == 0x20 ? 1 : -1];
+typedef char assert_ocarina_game_round_offset
+    [__builtin_offsetof(z64_file_t, ocarina_game_round_num) == 0x3F ? 1 : -1];
+typedef char
+    assert_master_quest_offset[__builtin_offsetof(z64_file_t, master_quest) == 0x54 ? 1 : -1];
 typedef char assert_file_select_sram_offset[__builtin_offsetof(file_select_t, sram_buffer) == 0x1D8 ? 1 : -1];
 typedef char assert_file_select_mode_offset[__builtin_offsetof(file_select_t, config_mode) == 0x1CA30 ? 1 : -1];
 typedef char assert_file_select_stick_offset[__builtin_offsetof(file_select_t, stick_x) == 0x1CAAC ? 1 : -1];
@@ -167,7 +172,7 @@ void create_file_with_mq_config(z64_ctxt_t* menu, void* sram_context) {
 
     init_save(menu, sram_context);
     if (create_mq_file) {
-        z64_file.master_quest = 1;
+        z64_file.master_quest = MQ_SAVE_FLAG;
         write_save(sram_context);
 
         file_index = z64_file.file_index;
@@ -241,7 +246,7 @@ void draw_file_select_mq_markers(z64_ctxt_t* menu) {
         if (file_select->file_info_alpha[i] > alpha) {
             alpha = file_select->file_info_alpha[i];
         }
-        if (file_select->sram_buffer->primary_saves[i].master_quest != 1 || alpha == 0) {
+        if (!mq_file_is_enabled(&file_select->sram_buffer->primary_saves[i]) || alpha == 0) {
             continue;
         }
 

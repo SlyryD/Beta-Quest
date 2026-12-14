@@ -402,7 +402,7 @@ typedef struct
   uint8_t         magic_capacity;           /* 0x003C */
   int8_t          double_defense;           /* 0x003D */
   int8_t          bgs_flag;                 /* 0x003E */
-  uint8_t         master_quest;             /* 0x003F */
+  uint8_t         ocarina_game_round_num;   /* 0x003F */
   int8_t          child_button_items[4];    /* 0x0040 */
   int8_t          child_c_button_slots[3];  /* 0x0044 */
   union
@@ -429,7 +429,8 @@ typedef struct
       uint16_t    adult_equip_sword   : 4;
     };
   };
-  char            unk_06_[0x0012];          /* 0x0054 */
+  uint8_t         master_quest;             /* 0x0054 */
+  char            unk_06_[0x0011];          /* 0x0055 */
   int16_t         scene_index;              /* 0x0066 */
   int8_t          button_items[4];          /* 0x0068 */
   int8_t          c_button_slots[3];        /* 0x006C */

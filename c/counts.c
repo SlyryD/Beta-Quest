@@ -1,6 +1,7 @@
 #include "counts.h"
 
 #include "count_tracker.h"
+#include "mq.h"
 #include "save.h"
 #include "util.h"
 #include "z64.h"
@@ -214,6 +215,10 @@ static uint8_t get_beans_planted() {
     return count;
 }
 
+uint8_t get_magic_beans_obtained(void) {
+    return z64_file.ammo[Z64_SLOT_BEANS] + get_beans_planted();
+}
+
 bool count_scene_switch_set(uint8_t scene, uint8_t flag) {
     uint32_t switches = z64_file.scene_flags[scene].swch;
 
@@ -306,6 +311,11 @@ bool area_count_available(uint8_t area_index, uint8_t count_index) {
     return count_index == ACOUNT_TOKEN || count_index == ACOUNT_CHILD_TOKEN || count_index == ACOUNT_ADULT_TOKEN;
 }
 
+bool area_heart_piece_needs_pending(uint8_t area_index) {
+    return (area_index == AREA_LOST_WOODS && z64_game.scene_index == SCENE_LOST_WOODS) ||
+           (area_index == AREA_MARKET && z64_game.scene_index == SCENE_DOG_LADY_HOUSE);
+}
+
 uint8_t get_current_area_index(void) {
     switch (z64_game.scene_index) {
         case SCENE_DESERT_COLOSSUS:
@@ -320,6 +330,7 @@ uint8_t get_current_area_index(void) {
         case SCENE_FISHING_POND:
             return AREA_LAKE_HYLIA;
         case SCENE_RANCH_HOUSE_SILO:
+        case SCENE_LON_LON_RANCH:
             return AREA_LON_LON_RANCH;
         case SCENE_DOG_LADY_HOUSE:
         case SCENE_SHOOTING_GALLERY:
@@ -398,7 +409,7 @@ bool get_trial_beam_cleared(const uint16_t* event_chk_inf, trial_t trial) {
 static uint8_t get_fire_gorons_freed(void) {
     static const uint8_t vanilla_flags[] = { 0x21, 0x11, 0x0D, 0x2A, 0x2E, 0x26, 0x05, 0x09, 0x15 };
     static const uint8_t mq_flags[] = { 0x24, 0x04, 0x08, 0x14 };
-    const uint8_t* flags = z64_file.master_quest ? mq_flags : vanilla_flags;
+    const uint8_t* flags = mq_is_enabled() ? mq_flags : vanilla_flags;
     uint8_t count = get_fire_goron_total();
     uint8_t freed = 0;
 
@@ -409,7 +420,7 @@ static uint8_t get_fire_gorons_freed(void) {
 }
 
 uint8_t get_fire_goron_total(void) {
-    return z64_file.master_quest ? 4 : 9;
+    return mq_is_enabled() ? 4 : 9;
 }
 
 uint8_t get_global_dungeon_items(uint8_t mask) {
@@ -479,6 +490,9 @@ uint8_t get_global_count(uint8_t count_index) {
         }
         case GCOUNT_MAGIC_BEAN: {
             return z64_file.ammo[Z64_SLOT_BEANS];
+        }
+        case GCOUNT_MAGIC_BEANS_OBTAINED: {
+            return get_magic_beans_obtained();
         }
         case GCOUNT_CARPENTER: {
             return get_carpenters_freed(z64_file.event_chk_inf[9]);

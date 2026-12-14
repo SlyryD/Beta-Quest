@@ -61,7 +61,8 @@ typedef enum {
     SCENE_HAUNTED_WASTELAND = 0x5E,
     SCENE_DEATH_MOUNTAIN_TRAIL = 0x60,
     SCENE_DEATH_MOUNTAIN_CRATER = 0x61,
-    SCENE_GORON_CITY = 0x62
+    SCENE_GORON_CITY = 0x62,
+    SCENE_LON_LON_RANCH = 0x63
 } scene_t;
 
 typedef enum {
@@ -151,6 +152,7 @@ typedef enum {
     GCOUNT_FAIRY_SPELL = 0x31,
     GCOUNT_BOTTLE_SLOT = 0x32,
     GCOUNT_MAGIC_BEAN = 0x33,
+    GCOUNT_MAGIC_BEANS_OBTAINED = 0x34,
     // Flags
     GCOUNT_CARPENTER = 0x40,
     // Items not present in menu (count stored in save context)
@@ -187,9 +189,11 @@ bool count_scene_collect_set(uint8_t scene, uint8_t flag);
 bool count_event_check_set(uint8_t flag);
 bool count_item_get_set(uint8_t flag);
 uint8_t count_completed_objectives(uint8_t first, uint8_t count);
+uint8_t get_magic_beans_obtained(void);
 uint8_t get_global_count(uint8_t count_index);
 uint8_t get_area_count(uint8_t area_index, uint8_t count_index);
 bool area_count_available(uint8_t area_index, uint8_t count_index);
+bool area_heart_piece_needs_pending(uint8_t area_index);
 uint8_t get_current_area_index(void);
 uint8_t get_fire_goron_total(void);
 bool all_counts_nonzero(const uint8_t* counts, uint8_t count);

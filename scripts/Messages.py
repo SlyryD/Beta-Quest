@@ -178,18 +178,30 @@ def yellow(text: str, reset: Literal[MessageColor.WHITE] | None = MessageColor.W
     return colored(text, MessageColor.YELLOW, reset)
 
 
+def encoded_count_index(count: IntEnum, include_pending: bool) -> int:
+    return int(count) | (0x80 if include_pending else 0)
+
+
 def dungeon_count(dungeon: Dungeon, count: DungeonCount, include_pending: bool = False) -> str:
-    count_byte = count | (0x80 if include_pending else 0)
+    count_byte = encoded_count_index(count, include_pending)
     return colored(f"\xF1{dungeon:c}{count_byte:c}", MessageColor.RED)
 
 
 def area_count(area: Area, count: AreaCount, include_pending: bool = False) -> str:
-    count_byte = count | (0x80 if include_pending else 0)
+    count_byte = encoded_count_index(count, include_pending)
     return colored(f"\xF4{area:c}{count_byte:c}", MessageColor.RED)
 
 
 def global_count(count: GlobalCount) -> str:
     return colored(f"\xF5{count:c}", MessageColor.RED)
+
+
+def pickup_dungeon_count(dungeon: Dungeon, count: DungeonCount) -> str:
+    return dungeon_count(dungeon, count, include_pending=True)
+
+
+def pickup_area_count(area: Area, count: AreaCount) -> str:
+    return area_count(area, count, include_pending=True)
 
 
 AREA_MESSAGE_INFO: tuple[tuple[Area, str, MessageColor], ...] = (
@@ -300,7 +312,7 @@ ITEM_MESSAGES: list[tuple[int, str]] = [
         f"\x13\x10You got a {red('Magic Bean')}!\x01"
         f"Find a suitable spot for a garden\x01"
         f"and plant it.\x01"
-        f"That's {global_count(GlobalCount.MAGIC_BEAN)} magic bean(s)!",
+        f"That's {global_count(GlobalCount.MAGIC_BEANS_OBTAINED)} Magic Bean(s) total!",
     ),
     (
         0x004A,
@@ -631,7 +643,7 @@ LOCATION_COUNT_MESSAGES: list[tuple[int, str]] = [
         (
             0x9101 + dungeon,
             f"You got a {red('Gold Skulltula Token')}!\x01"
-            f"That's {dungeon_count(dungeon, DungeonCount.TOKEN, include_pending=True)} token(s)\x01"
+            f"That's {pickup_dungeon_count(dungeon, DungeonCount.TOKEN)} token(s)\x01"
             f"for {colored(name, color)}.\x01"
             f"That's {global_count(GlobalCount.TOKEN)} token(s) total!",
         )
@@ -641,7 +653,7 @@ LOCATION_COUNT_MESSAGES: list[tuple[int, str]] = [
         (
             0x910B + area,
             f"You got a {red('Gold Skulltula Token')}!\x01"
-            f"That's {area_count(area, AreaCount.TOKEN, include_pending=True)} token(s)\x01"
+            f"That's {pickup_area_count(area, AreaCount.TOKEN)} token(s)\x01"
             f"for {colored(name, color)}.\x01"
             f"That's {global_count(GlobalCount.TOKEN)} token(s) total!",
         )
@@ -651,7 +663,7 @@ LOCATION_COUNT_MESSAGES: list[tuple[int, str]] = [
         (
             0x9117 + area,
             f"\x13\x73You got a {red('Piece of Heart')}!\x01"
-            f"That's {area_count(area, AreaCount.HEART_PIECE)} heart piece(s)\x01"
+            f"That's {pickup_area_count(area, AreaCount.HEART_PIECE)} heart piece(s)\x01"
             f"for {colored(name, color)}.",
         )
         for area, name, color in AREA_MESSAGE_INFO
@@ -660,13 +672,13 @@ LOCATION_COUNT_MESSAGES: list[tuple[int, str]] = [
         0x9128,
         f"\x06\x49{red('WINNER')}!\x04\x13\x73"
         f"You got a {red('Piece of Heart')}!\x01"
-        f"That's {area_count(Area.MARKET, AreaCount.HEART_PIECE)} heart piece(s)\x01"
+        f"That's {pickup_area_count(Area.MARKET, AreaCount.HEART_PIECE)} heart piece(s)\x01"
         f"for {colored('Market Area', MessageColor.LIGHT_BLUE)}.",
     ),
     (
         0x912F,
         f"\x13\x73You got a {red('Piece of Heart')}!\x01"
-        f"That's {dungeon_count(Dungeon.ICE_CAVERN, DungeonCount.HEART_PIECE)} heart piece(s)\x01"
+        f"That's {pickup_dungeon_count(Dungeon.ICE_CAVERN, DungeonCount.HEART_PIECE)} heart piece(s)\x01"
         f"for {colored('Ice Cavern', MessageColor.BLUE)}.",
     ),
     *[
@@ -701,8 +713,8 @@ LOCATION_COUNT_MESSAGES: list[tuple[int, str]] = [
             0x921A + index,
             f"\x13\x77You found a {red('Small Key')}\x01"
             f"for {DUNGEON_MESSAGE_LOCATIONS[dungeon]}!\x01"
-            f"That's {dungeon_count(dungeon, DungeonCount.SMALL_KEY)} small key(s)\x01"
-            f"for this dungeon.",
+            f"That's {dungeon_count(dungeon, DungeonCount.SMALL_KEY)} Small Key(s) total\x01"
+            f"for this dungeon!",
         )
         for index, dungeon in enumerate(SMALL_KEY_DUNGEONS)
     ],
